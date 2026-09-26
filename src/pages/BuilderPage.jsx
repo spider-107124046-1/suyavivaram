@@ -1,7 +1,20 @@
-import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Home, Save, Printer, Download, Copy, Check } from 'lucide-react';
+import {
+  Home,
+  Save,
+  Printer,
+  Download,
+  Copy,
+  Check,
+  Undo2,
+  Redo2,
+  ChevronDown,
+  ChevronUp,
+  Maximize2,
+  Minimize2
+} from 'lucide-react';
 import { usePWA } from '../components/PWAContext';
 import {
   OnCampusEditor,
@@ -28,7 +41,7 @@ import {
 
 const ActionButton = ({
   onClick,
-  className,
+  className = "",
   label,
   children,
   disabled,
@@ -109,12 +122,12 @@ const ActionButton = ({
       onTouchCancel={endPress}
       disabled={disabled}
       style={style}
-      className={`relative ${className}`}
+      className={`relative whitespace-nowrap shrink-0 inline-flex items-center justify-center select-none ${className}`}
       {...rest}
     >
       {children}
       {showTooltip && (
-        <span className="absolute top-full left-1/2 mt-2 bg-slate-900 text-white text-xs px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-50 animate-fade-in font-medium pointer-events-none">
+        <span className="absolute top-full left-1/2 -translate-x-1/2 mt-2 bg-slate-900 text-white text-xs px-2.5 py-1 rounded shadow-lg whitespace-nowrap z-50 animate-fade-in font-medium pointer-events-none">
           {label}
         </span>
       )}
@@ -164,8 +177,12 @@ const BuilderPage = () => {
   const [toastMessage, setToastMessage] = useState(null);
   const [showAndroidPrompt, setShowAndroidPrompt] = useState(false);
   const [showPageCountPrompt, setShowPageCountPrompt] = useState(false);
+  const [pageCount, setPageCount] = useState(3);
 
   const resumePreviewRef = useRef(null);
+  const previewContainerRef = useRef(null);
+  const [previewSize, setPreviewSize] = useState({ width: 794, height: 1123 });
+
   const photoFileInputRef = useRef(null);
   const logoFileInputRef = useRef(null);
   const errorTimeoutRef = useRef(null);
@@ -200,6 +217,27 @@ const BuilderPage = () => {
       localStorage.setItem(`suyavivaram_paperLayout_${selectedTemplate}`, selectedPaperLayout);
     }
   }, [selectedPaperLayout, selectedTemplate]);
+
+  useLayoutEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+        setPreviewSize(prev => {
+          if (prev.width === el.offsetWidth && prev.height === el.offsetHeight) {
+            return prev;
+          }
+          return { width: el.offsetWidth, height: el.offsetHeight };
+        });
+      }
+    };
+
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [selectedTemplate, selectedPaperLayout, pageCount, resumeData]);
   const [overflowingSections, setOverflowingSections] = useState([]);
 
   const handleOverflowSectionsChange = useCallback((sections) => {
@@ -218,6 +256,72 @@ const BuilderPage = () => {
   const [copiedEmDash, setCopiedEmDash] = useState(false);
   const emDashTimeoutRef = useRef(null);
 
+  // Responsive mobile detection
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 768 || /Mobi|Android|iPhone|iPad|iPod|Windows Phone/.test(navigator.userAgent);
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768 || /Mobi|Android|iPhone|iPad|iPod|Windows Phone/.test(navigator.userAgent));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Bottom tray state for mobile
+  const [trayHeight, setTrayHeight] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return Math.round(window.innerHeight * 0.55);
+    }
+    return 420;
+  });
+  const [preferredHeight, setPreferredHeight] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return Math.round(window.innerHeight * 0.55);
+    }
+    return 420;
+  });
+  const [isTrayCollapsed, setIsTrayCollapsed] = useState(false);
+  const [isTrayFullscreen, setIsTrayFullscreen] = useState(false);
+  const [isDraggingTray, setIsDraggingTray] = useState(false);
+
+  const dragStartYRef = useRef(0);
+  const dragStartHeightRef = useRef(0);
+  const lastDragYRef = useRef(0);
+  const lastDragTimeRef = useRef(0);
+  const dragVelocityRef = useRef(0);
+  const isPointerDownRef = useRef(false);
+
+  const downArrowPointerStartY = useRef(0);
+  const downArrowHasDragged = useRef(false);
+
+  // Undo / Redo history state
+  const historyRef = useRef([]);
+  const historyIndexRef = useRef(-1);
+  const isHistoryNavigatingRef = useRef(false);
+  const historyDebounceTimerRef = useRef(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+
+  const updateCanUndoRedo = useCallback(() => {
+    setCanUndo(historyIndexRef.current > 0);
+    setCanRedo(historyIndexRef.current < historyRef.current.length - 1);
+  }, []);
+
+  const initHistory = useCallback((data, theme, borders, italics) => {
+    const initialEntry = {
+      resumeData: JSON.parse(JSON.stringify(data)),
+      themeColor: theme,
+      unlockTableBorders: borders,
+      dateItalics: italics
+    };
+    historyRef.current = [initialEntry];
+    historyIndexRef.current = 0;
+    updateCanUndoRedo();
+  }, [updateCanUndoRedo]);
+
   const handleCopyEmDash = () => {
     navigator.clipboard.writeText("–");
     setCopiedEmDash(true);
@@ -232,13 +336,20 @@ const BuilderPage = () => {
   // Auto-expand editor when a section is clicked in the preview
   useEffect(() => {
     const handleOpenSection = () => {
-      setIsEditorExpanded(true);
+      if (isMobile) {
+        setIsTrayCollapsed(false);
+        if (trayHeight < window.innerHeight * 0.35) {
+          setTrayHeight(Math.round(window.innerHeight * 0.55));
+        }
+      } else {
+        setIsEditorExpanded(true);
+      }
     };
     window.addEventListener('open-resume-section', handleOpenSection);
     return () => {
       window.removeEventListener('open-resume-section', handleOpenSection);
     };
-  }, []);
+  }, [isMobile, trayHeight]);
 
   // Check draft existence and query param
   useEffect(() => {
@@ -267,6 +378,12 @@ const BuilderPage = () => {
         if (savedDateItalics !== null) {
           setDateItalics(savedDateItalics === 'true');
         }
+        initHistory(
+          parsed,
+          savedTheme || themeColor,
+          savedBorders !== null ? savedBorders === 'true' : unlockTableBorders,
+          savedDateItalics !== null ? savedDateItalics === 'true' : dateItalics
+        );
         setDraftAvailable(false);
         setSaveStatus("Saved");
         setHasChanges(false);
@@ -275,8 +392,10 @@ const BuilderPage = () => {
       }
     } else if (draft && !uploaded) {
       setShowRestoreModal(true);
+    } else {
+      initHistory(resumeData, themeColor, unlockTableBorders, dateItalics);
     }
-  }, [selectedTemplate, searchParams]);
+  }, [selectedTemplate, searchParams, initHistory]);
 
   // Set initial mount to false after 200ms to ignore initial react-state render updates
   useEffect(() => {
@@ -318,7 +437,7 @@ const BuilderPage = () => {
     };
   }, [resumeData.personalDetails?.name, resumeData.personalDetails?.rollNo, selectedTemplate]);
 
-  // Track user edits/changes
+  // Track user edits/changes and capture history
   useEffect(() => {
     if (isInitialMount.current) {
       return;
@@ -326,7 +445,246 @@ const BuilderPage = () => {
     if (!showRestoreModal) {
       setHasChanges(true);
     }
-  }, [resumeData, themeColor, unlockTableBorders, dateItalics, showRestoreModal]);
+
+    if (isHistoryNavigatingRef.current) return;
+
+    if (historyRef.current.length === 0) {
+      initHistory(resumeData, themeColor, unlockTableBorders, dateItalics);
+      return;
+    }
+
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+    }
+
+    historyDebounceTimerRef.current = setTimeout(() => {
+      const currentState = {
+        resumeData: JSON.parse(JSON.stringify(resumeData)),
+        themeColor,
+        unlockTableBorders,
+        dateItalics
+      };
+
+      const currentHistory = historyRef.current;
+      const currentIndex = historyIndexRef.current;
+
+      if (currentIndex >= 0 && currentIndex < currentHistory.length) {
+        if (JSON.stringify(currentHistory[currentIndex]) === JSON.stringify(currentState)) {
+          return;
+        }
+      }
+
+      const nextHistory = currentHistory.slice(0, currentIndex + 1);
+      nextHistory.push(currentState);
+      if (nextHistory.length > 50) {
+        nextHistory.shift();
+      }
+
+      historyRef.current = nextHistory;
+      historyIndexRef.current = nextHistory.length - 1;
+      updateCanUndoRedo();
+    }, 400);
+
+    return () => {
+      if (historyDebounceTimerRef.current) {
+        clearTimeout(historyDebounceTimerRef.current);
+      }
+    };
+  }, [resumeData, themeColor, unlockTableBorders, dateItalics, showRestoreModal, initHistory, updateCanUndoRedo]);
+
+  const handleUndo = useCallback(() => {
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+
+      const currentState = {
+        resumeData: JSON.parse(JSON.stringify(resumeData)),
+        themeColor,
+        unlockTableBorders,
+        dateItalics
+      };
+      const currentHistory = historyRef.current;
+      const currentIndex = historyIndexRef.current;
+      if (currentIndex >= 0 && JSON.stringify(currentHistory[currentIndex]) !== JSON.stringify(currentState)) {
+        const nextHistory = currentHistory.slice(0, currentIndex + 1);
+        nextHistory.push(currentState);
+        if (nextHistory.length > 50) nextHistory.shift();
+        historyRef.current = nextHistory;
+        historyIndexRef.current = nextHistory.length - 1;
+      }
+    }
+
+    if (historyIndexRef.current <= 0) return;
+
+    const targetIndex = historyIndexRef.current - 1;
+    const targetState = historyRef.current[targetIndex];
+    if (!targetState) return;
+
+    isHistoryNavigatingRef.current = true;
+    historyIndexRef.current = targetIndex;
+
+    setResumeData(JSON.parse(JSON.stringify(targetState.resumeData)));
+    if (targetState.themeColor) setThemeColor(targetState.themeColor);
+    if (targetState.unlockTableBorders !== undefined) setUnlockTableBorders(targetState.unlockTableBorders);
+    if (targetState.dateItalics !== undefined) setDateItalics(targetState.dateItalics);
+
+    updateCanUndoRedo();
+
+    setTimeout(() => {
+      isHistoryNavigatingRef.current = false;
+    }, 50);
+  }, [resumeData, themeColor, unlockTableBorders, dateItalics, updateCanUndoRedo]);
+
+  const handleRedo = useCallback(() => {
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+    }
+
+    if (historyIndexRef.current >= historyRef.current.length - 1) return;
+
+    const targetIndex = historyIndexRef.current + 1;
+    const targetState = historyRef.current[targetIndex];
+    if (!targetState) return;
+
+    isHistoryNavigatingRef.current = true;
+    historyIndexRef.current = targetIndex;
+
+    setResumeData(JSON.parse(JSON.stringify(targetState.resumeData)));
+    if (targetState.themeColor) setThemeColor(targetState.themeColor);
+    if (targetState.unlockTableBorders !== undefined) setUnlockTableBorders(targetState.unlockTableBorders);
+    if (targetState.dateItalics !== undefined) setDateItalics(targetState.dateItalics);
+
+    updateCanUndoRedo();
+
+    setTimeout(() => {
+      isHistoryNavigatingRef.current = false;
+    }, 50);
+  }, [updateCanUndoRedo]);
+
+  // Bottom Tray touch & pointer handlers
+  const handleTrayPointerDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('button')) return;
+
+    isPointerDownRef.current = true;
+    dragStartYRef.current = e.clientY;
+    dragStartHeightRef.current = trayHeight;
+    lastDragYRef.current = e.clientY;
+    lastDragTimeRef.current = Date.now();
+    dragVelocityRef.current = 0;
+    setIsDraggingTray(true);
+
+    if (e.currentTarget.setPointerCapture && e.pointerId !== undefined) {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch (err) {
+        void err;
+      }
+    }
+  };
+
+  const handleTrayPointerMove = (e) => {
+    if (!isPointerDownRef.current) return;
+
+    const now = Date.now();
+    const dt = now - lastDragTimeRef.current;
+    const dy = e.clientY - lastDragYRef.current;
+    if (dt > 10) {
+      dragVelocityRef.current = dy / dt;
+      lastDragYRef.current = e.clientY;
+      lastDragTimeRef.current = now;
+    }
+
+    const totalDeltaY = dragStartYRef.current - e.clientY;
+    const rawHeight = dragStartHeightRef.current + totalDeltaY;
+    const clampedHeight = Math.max(0, Math.min(window.innerHeight, rawHeight));
+
+    setTrayHeight(clampedHeight);
+    setIsTrayFullscreen(clampedHeight >= window.innerHeight * 0.8);
+  };
+
+  const handleTrayPointerUp = (e) => {
+    if (!isPointerDownRef.current) return;
+    isPointerDownRef.current = false;
+    setIsDraggingTray(false);
+
+    const screenH = window.innerHeight;
+    const heightRatio = trayHeight / screenH;
+    const velocity = dragVelocityRef.current;
+
+    // Fast upward flick (< -0.4 px/ms) or reached > 80% screen height -> FULLSCREEN
+    if (velocity < -0.4 || heightRatio >= 0.8) {
+      setTrayHeight(screenH);
+      setIsTrayFullscreen(true);
+      setIsTrayCollapsed(false);
+    }
+    // Fast downward flick (> 0.4 px/ms) or dragged below 18% screen height -> COLLAPSE FULLY
+    else if (velocity > 0.4 || heightRatio <= 0.18) {
+      setIsTrayCollapsed(true);
+      setIsTrayFullscreen(false);
+    }
+    // Otherwise stay at the preferred dragged height
+    else {
+      const finalHeight = Math.max(Math.round(screenH * 0.25), Math.min(Math.round(screenH * 0.79), trayHeight));
+      setTrayHeight(finalHeight);
+      setPreferredHeight(finalHeight);
+      setIsTrayFullscreen(false);
+      setIsTrayCollapsed(false);
+    }
+  };
+
+  const handleDownArrowPointerDown = (e) => {
+    downArrowPointerStartY.current = e.clientY;
+    downArrowHasDragged.current = false;
+  };
+
+  const handleDownArrowPointerMove = (e) => {
+    if (Math.abs(e.clientY - downArrowPointerStartY.current) > 6) {
+      downArrowHasDragged.current = true;
+      if (!isPointerDownRef.current) {
+        isPointerDownRef.current = true;
+        dragStartYRef.current = e.clientY;
+        dragStartHeightRef.current = trayHeight;
+        lastDragYRef.current = e.clientY;
+        lastDragTimeRef.current = Date.now();
+        dragVelocityRef.current = 0;
+        setIsDraggingTray(true);
+      }
+    }
+  };
+
+  const handleDownArrowClick = (e) => {
+    if (downArrowHasDragged.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    if (isTrayFullscreen) {
+      const targetHeight = preferredHeight && preferredHeight < window.innerHeight * 0.8
+        ? preferredHeight
+        : Math.round(window.innerHeight * 0.55);
+      setTrayHeight(targetHeight);
+      setIsTrayFullscreen(false);
+    } else {
+      setIsTrayCollapsed(true);
+    }
+  };
+
+  const handleToggleFullscreen = () => {
+    const screenH = window.innerHeight;
+    if (isTrayFullscreen) {
+      const targetHeight = preferredHeight && preferredHeight < screenH * 0.8
+        ? preferredHeight
+        : Math.round(screenH * 0.55);
+      setTrayHeight(targetHeight);
+      setIsTrayFullscreen(false);
+    } else {
+      setTrayHeight(screenH);
+      setIsTrayFullscreen(true);
+      setIsTrayCollapsed(false);
+    }
+  };
 
   // Autosave
   useEffect(() => {
@@ -373,6 +731,12 @@ const BuilderPage = () => {
         if (savedDateItalics !== null) {
           setDateItalics(savedDateItalics === 'true');
         }
+        initHistory(
+          parsed,
+          savedTheme || themeColor,
+          savedBorders !== null ? savedBorders === 'true' : unlockTableBorders,
+          savedDateItalics !== null ? savedDateItalics === 'true' : dateItalics
+        );
         setDraftAvailable(false);
         setSaveStatus("Saved");
         setHasChanges(false);
@@ -396,8 +760,8 @@ const BuilderPage = () => {
     setDateItalics(true);
     setHasChanges(false);
     setSaveStatus("Saved");
+    initHistory(resumeData, themeColor, false, true);
   };
-
 
   // beforeunload warning
   useEffect(() => {
@@ -419,12 +783,11 @@ const BuilderPage = () => {
   }, [zoomLevel]);
 
   useEffect(() => {
-    const isMobile = typeof navigator !== "undefined" && /Mobi|Android|iPhone|iPad|iPod|Windows Phone/.test(navigator.userAgent) || typeof window !== "undefined" && window.innerWidth < 800;
     if (isMobile) {
       setZoomLevel(0.45);
       setZoomInputVal("45%");
     }
-  }, []);
+  }, [isMobile]);
 
   const triggerPhotoUpload = () => photoFileInputRef.current?.click();
   const openLogoSelection = () => setShowLogoSelectionModal(true);
@@ -602,6 +965,7 @@ const BuilderPage = () => {
       if (selectedTemplate === "modern-creative" && selectedPaperLayout === "letter") {
         // Android print service defaults to Letter, so proceed as is without prompt
         if (pages.length > 2) {
+          setPageCount(pages.length);
           setShowPageCountPrompt(true);
         } else {
           triggerPrint();
@@ -610,6 +974,7 @@ const BuilderPage = () => {
         setShowAndroidPrompt(true);
       }
     } else if (pages.length > 2) {
+      setPageCount(pages.length);
       setShowPageCountPrompt(true);
     } else {
       triggerPrint();
@@ -683,13 +1048,27 @@ const BuilderPage = () => {
     }
   };
 
-  // Hijack Ctrl + S (or Cmd + S) to save the config JSON instead of the browser saving the HTML page
+  // Hijack Ctrl + S (save), Ctrl + Z (undo), Ctrl + Y / Ctrl + Shift + Z (redo)
   useEffect(() => {
     const handleGlobalKeyDown = (e) => {
       const isCtrlOrCmd = e.ctrlKey || e.metaKey;
-      if (isCtrlOrCmd && e.key.toLowerCase() === 's' && !e.shiftKey) {
+      if (!isCtrlOrCmd) return;
+
+      const key = e.key.toLowerCase();
+      if (key === 's' && !e.shiftKey) {
         e.preventDefault();
         handleSaveConfig();
+      } else if (key === 'z') {
+        if (e.shiftKey) {
+          e.preventDefault();
+          handleRedo();
+        } else {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if (key === 'y') {
+        e.preventDefault();
+        handleRedo();
       }
     };
 
@@ -697,7 +1076,7 @@ const BuilderPage = () => {
     return () => {
       window.removeEventListener('keydown', handleGlobalKeyDown);
     };
-  }, [resumeData, selectedTemplate, themeColor, unlockTableBorders, dateItalics]);
+  }, [handleSaveConfig, handleUndo, handleRedo]);
 
   const handleZoomInputChange = (e) => setZoomInputVal(e.target.value);
 
@@ -727,258 +1106,439 @@ const BuilderPage = () => {
     navigate('/');
   };
 
-  return (
-    <>
-      <div className="flex h-screen bg-gray-200 overflow-hidden w-full">
-        {/* --- Sidebar layout container --- */}
-        <aside className={`transition-all duration-300 ease-in-out bg-white shadow-lg flex-shrink-0 relative ${isEditorExpanded ? "w-full md:w-[500px]" : "w-0"} overflow-hidden`}>
-          <div className="h-screen overflow-y-auto flex flex-col">
-            {/* Status bar */}
-            <div className="sticky top-0 z-20 bg-slate-50 border-b border-gray-100 px-4 py-3 flex items-center justify-between shadow-sm backdrop-blur-md">
-              <div className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full ${saveStatus === "Saving..." ? "bg-amber animate-ping" : saveStatus === "Saved" ? "bg-emerald" : "bg-paprika"}`} />
-                <span className="text-xs font-semibold text-dimgrey">
-                  {saveStatus === "Saving..." ? "Saving draft..." : saveStatus === "Saved" ? "Draft saved to local storage" : "Changes not saved"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleCopyEmDash}
-                  className={`text-xs px-2.5 py-1 rounded font-semibold border transition-all flex items-center gap-1 active:scale-95 ${copiedEmDash
-                    ? "bg-green-50 border-green-200 text-green-600 shadow-sm"
-                    : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700 hover:border-slate-300"
-                    }`}
-                  title="Copy em dash (–) to clipboard"
-                >
-                  {copiedEmDash ? (
-                    <Check className="h-3.5 w-3.5 text-green-600" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5 text-slate-500" />
-                  )}
-                  <span>{copiedEmDash ? "Copied!" : "Copy"}: –</span>
-                </button>
-                {draftAvailable && (
-                  <button
-                    onClick={loadDraftData}
-                    className="text-xs bg-cerulean text-white px-2.5 py-1 rounded font-bold hover:bg-cerulean/90 shadow-sm transition-all"
-                  >
-                    Continue Editing
-                  </button>
-                )}
-              </div>
-              {/* Date italics toggle */}
-              <label className="flex items-center gap-1.5 cursor-pointer select-none" title="Toggle italic style on dates rendered from the &lt;date&gt; shorthand">
-                <input
-                  type="checkbox"
-                  id="date-italics-toggle"
-                  checked={dateItalics}
-                  onChange={e => setDateItalics(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-cerulean cursor-pointer"
-                />
-                <span className="text-xs font-semibold text-dimgrey italic">Date italics</span>
-              </label>
-            </div>
-            <div className="flex-1">
-              {selectedTemplate === "on-campus" ? (
-                <OnCampusEditor
-                  resumeData={resumeData}
-                  setResumeData={setResumeData}
-                  photoFileInputRef={photoFileInputRef}
-                  logoFileInputRef={logoFileInputRef}
-                  unlockTableBorders={unlockTableBorders}
-                  setUnlockTableBorders={setUnlockTableBorders}
-                  overflowingSections={overflowingSections}
-                />
-              ) : selectedTemplate === "modern-creative" ? (
-                <ModernCreativeEditor
-                  resumeData={resumeData}
-                  setResumeData={setResumeData}
-                  photoFileInputRef={photoFileInputRef}
-                  logoFileInputRef={logoFileInputRef}
-                />
-              ) : (
-                <CorporateMinimalEditor
-                  resumeData={resumeData}
-                  setResumeData={setResumeData}
-                />
-              )}
-            </div>
-          </div>
-        </aside>
-
-        {/* --- Main live preview pane --- */}
-        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-y-auto flex flex-col items-center">
-          {/* --- Action toolbar --- */}
-          <div className="mb-4 bg-white p-1 sm:p-2 rounded-md sm:rounded-lg shadow-md flex items-center gap-2 sticky top-0 z-10">
-            <ActionButton
-              onClick={handleHome}
-              label="Home"
-              className="h-7 sm:h-8 px-2 sm:px-3 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm flex items-center justify-center gap-1.5 mr-2"
-            >
-              <Home className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Home</span>
-            </ActionButton>
-            <div className="h-8 w-px bg-gray-200 mx-2" />
-            <ActionButton
-              onClick={() => setZoomLevel(z => Math.max(0.2, z - 0.1))}
-              label="Zoom Out"
-              showTooltipOnHover={true}
-              className="h-7 sm:h-8 px-2 sm:px-3 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-bold flex items-center justify-center"
-            >
-              -
-            </ActionButton>
-            <ActionButton
-              onClick={() => setZoomLevel(1)}
-              label="Reset Zoom"
-              showTooltipOnHover={true}
-              className="h-7 sm:h-8 px-2 sm:px-3 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm flex items-center justify-center"
-            >
-              Reset
-            </ActionButton>
-            <ActionButton
-              onClick={() => setZoomLevel(z => z + 0.1)}
-              label="Zoom In"
-              showTooltipOnHover={true}
-              className="h-7 sm:h-8 px-2 sm:px-3 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-bold flex items-center justify-center"
-            >
-              +
-            </ActionButton>
-            <input
-              type="text" value={zoomInputVal} onChange={handleZoomInputChange} onBlur={handleZoomInputBlur} onKeyDown={handleZoomInputKeyDown}
-              className="h-7 sm:h-8 text-sm text-gray-600 w-14 sm:w-16 text-center bg-gray-50 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500"
-              aria-label="Zoom percentage"
-            />
-
-            {/* --- Color picker and Paper Layout selector for Modern Creative only --- */}
-            {selectedTemplate === "modern-creative" && (
-              <div className="flex items-center gap-2 ml-2">
-                <div className="relative">
-                  <ActionButton
-                    onClick={() => setShowColorPicker(!showColorPicker)}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm focus:outline-none ring-1 ring-gray-300 transition-transform hover:scale-105"
-                    style={{ backgroundColor: themeColor }}
-                    label="Change Theme Color"
-                    showTooltipOnHover={true}
-                  />
-                  {showColorPicker && (
-                    <Fragment>
-                      <div className="fixed inset-0 z-10" onClick={() => setShowColorPicker(false)} />
-                      <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-white p-3 rounded-xl shadow-xl border border-gray-100 flex gap-2 z-20 animate-fade-in">
-                        {THEME_COLOR_OPTIONS.map(opt => (
-                          <button
-                            key={opt.name}
-                            onClick={() => { setThemeColor(opt.hex); setShowColorPicker(false); }}
-                            className="w-8 h-8 rounded-full hover:scale-110 transition-transform ring-1 ring-gray-200 border-2 border-white shadow-sm"
-                            style={{ backgroundColor: opt.hex }} title={opt.name}
-                          />
-                        ))}
-                      </div>
-                    </Fragment>
-                  )}
-                </div>
-
-                <div className="flex items-center">
-                  <select
-                    id="paper-layout-select"
-                    value={selectedPaperLayout}
-                    onChange={(e) => setSelectedPaperLayout(e.target.value)}
-                    className="h-7 sm:h-8 px-2 bg-white text-gray-700 rounded border border-gray-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-sm cursor-pointer"
-                    title="Select Paper Layout / Page Size"
-                    aria-label="Select paper layout"
-                  >
-                    {Object.values(PAPER_LAYOUTS).map((layout) => (
-                      <option key={layout.id} value={layout.id}>
-                        {layout.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* --- Install App Button --- */}
-            {isInstallable && (
-              <ActionButton
-                onClick={installApp}
-                label="Install as an App"
-                className="h-7 sm:h-8 px-2 sm:px-3 bg-teal-600 hover:bg-teal-700 text-white rounded text-sm flex items-center justify-center gap-1.5 ml-2 transition-colors animate-pulse"
-              >
-                <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                <span>Install</span>
-              </ActionButton>
-            )}
-
-            {/* --- Save Configuration Button --- */}
-            <ActionButton
-              onClick={handleSaveConfig}
-              label="Save Config"
-              className="h-7 sm:h-8 px-2 sm:px-3 bg-slate-700 hover:bg-slate-800 text-white rounded text-sm flex items-center justify-center gap-1.5 ml-2 transition-colors"
-            >
-              <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Save Config</span>
-            </ActionButton>
-
-            {/* --- PDF Generation Button --- */}
-            <ActionButton
-              onClick={handleDownloadPdf}
-              disabled={isDownloading}
-              label={isDownloading ? "Generating..." : "Save as PDF"}
-              className={`h-7 sm:h-8 px-2 sm:px-3 text-white rounded text-sm flex items-center justify-center gap-1.5 ml-2 transition-colors ${isDownloading ? "bg-green-400 cursor-wait" : "bg-green-500 hover:bg-green-600"
+  // Reusable editor content renderer (used by both desktop sidebar and mobile bottom tray)
+  const renderEditorContent = () => (
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-white">
+      {/* Status bar */}
+      <div className="sticky top-0 z-20 bg-slate-50 border-b border-gray-100 px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm backdrop-blur-md shrink-0">
+        <div className="flex items-center gap-2">
+          {/* Undo / Redo in editor */}
+          <div className="flex items-center gap-1 border-r border-slate-200 pr-2 mr-1">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={!canUndo}
+              title="Undo change (Ctrl+Z)"
+              aria-label="Undo"
+              className={`p-1.5 rounded-lg border text-xs font-semibold flex items-center justify-center transition-all whitespace-nowrap shrink-0 ${canUndo
+                ? "bg-white border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 active:scale-95 shadow-sm cursor-pointer"
+                : "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed opacity-50"
                 }`}
             >
-              {isDownloading ? (
-                <svg className="animate-spin h-3.5 w-3.5 sm:h-4 sm:w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-              ) : (
-                <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              )}
-              <span className="hidden sm:inline">{isDownloading ? "Generating..." : "PDF"}</span>
-            </ActionButton>
+              <Undo2 className="h-3.5 w-3.5 shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={!canRedo}
+              title="Redo change (Ctrl+Y)"
+              aria-label="Redo"
+              className={`p-1.5 rounded-lg border text-xs font-semibold flex items-center justify-center transition-all whitespace-nowrap shrink-0 ${canRedo
+                ? "bg-white border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 active:scale-95 shadow-sm cursor-pointer"
+                : "bg-slate-50 border-slate-100 text-slate-300 cursor-not-allowed opacity-50"
+                }`}
+            >
+              <Redo2 className="h-3.5 w-3.5 shrink-0" />
+            </button>
           </div>
 
-          {/* --- Scalable Preview Container --- */}
-          <div
-            style={{ transform: `scale(${zoomLevel})`, transformOrigin: "top" }}
-            className="transition-transform duration-200 resume-preview-container"
+          <div className="flex items-center gap-1.5">
+            <span className={`w-2 h-2 rounded-full shrink-0 ${saveStatus === "Saving..." ? "bg-amber animate-ping" : saveStatus === "Saved" ? "bg-emerald" : "bg-paprika"}`} />
+            <span className="text-xs font-semibold text-dimgrey whitespace-nowrap">
+              {saveStatus === "Saving..." ? "Saving draft..." : saveStatus === "Saved" ? "Draft saved" : "Changes not saved"}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleCopyEmDash}
+            className={`text-xs px-2.5 py-1 rounded font-semibold border transition-all flex items-center gap-1 active:scale-95 whitespace-nowrap shrink-0 ${copiedEmDash
+              ? "bg-green-50 border-green-200 text-green-600 shadow-sm"
+              : "bg-slate-100 border-slate-200 hover:bg-slate-200 text-slate-700 hover:border-slate-300"
+              }`}
+            title="Copy em dash (–) to clipboard"
           >
-            {selectedTemplate === "on-campus" ? (
-              <OnCampusPreview
-                ref={resumePreviewRef}
-                resumeData={resumeData}
-                onPhotoUploadClick={triggerPhotoUpload}
-                onLogoUploadClick={openLogoSelection}
-                unlockTableBorders={unlockTableBorders}
-                setResumeData={setResumeData}
-                dateItalics={dateItalics}
-                onOverflowSectionsChange={handleOverflowSectionsChange}
-              />
-            ) : selectedTemplate === "modern-creative" ? (
-              <ModernCreativePreview
-                ref={resumePreviewRef}
-                resumeData={resumeData}
-                themeColor={themeColor}
-                onPhotoUploadClick={triggerPhotoUpload}
-                isDownloading={isDownloading}
-                dateItalics={dateItalics}
-                paperLayout={PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4}
-              />
+            {copiedEmDash ? (
+              <Check className="h-3.5 w-3.5 text-green-600 shrink-0" />
             ) : (
-              <CorporateMinimalPreview
-                ref={resumePreviewRef}
-                resumeData={resumeData}
-                dateItalics={dateItalics}
-              />
+              <Copy className="h-3.5 w-3.5 text-slate-500 shrink-0" />
             )}
+            <span className="whitespace-nowrap">{copiedEmDash ? "Copied!" : "Copy"}: –</span>
+          </button>
+          {draftAvailable && (
+            <button
+              onClick={loadDraftData}
+              className="text-xs bg-cerulean text-white px-2.5 py-1 rounded font-bold hover:bg-cerulean/90 shadow-sm transition-all whitespace-nowrap shrink-0"
+            >
+              Continue Editing
+            </button>
+          )}
+          {/* Date italics toggle */}
+          <label className="flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap shrink-0 ml-1" title="Toggle italic style on dates rendered from the &lt;date&gt; shorthand">
+            <input
+              type="checkbox"
+              id="date-italics-toggle"
+              checked={dateItalics}
+              onChange={e => setDateItalics(e.target.checked)}
+              className="w-3.5 h-3.5 accent-cerulean cursor-pointer shrink-0"
+            />
+            <span className="text-xs font-semibold text-dimgrey italic whitespace-nowrap">Date italics</span>
+          </label>
+        </div>
+      </div>
+
+      {/* Editor Content Area */}
+      <div className="flex-1 overflow-y-auto overscroll-contain p-2 sm:p-4">
+        {selectedTemplate === "on-campus" ? (
+          <OnCampusEditor
+            resumeData={resumeData}
+            setResumeData={setResumeData}
+            photoFileInputRef={photoFileInputRef}
+            logoFileInputRef={logoFileInputRef}
+            unlockTableBorders={unlockTableBorders}
+            setUnlockTableBorders={setUnlockTableBorders}
+            overflowingSections={overflowingSections}
+          />
+        ) : selectedTemplate === "modern-creative" ? (
+          <ModernCreativeEditor
+            resumeData={resumeData}
+            setResumeData={setResumeData}
+            photoFileInputRef={photoFileInputRef}
+            logoFileInputRef={logoFileInputRef}
+          />
+        ) : (
+          <CorporateMinimalEditor
+            resumeData={resumeData}
+            setResumeData={setResumeData}
+          />
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <div className="flex h-screen bg-gray-200 overflow-hidden w-full relative">
+        {/* --- Desktop Sidebar layout container --- */}
+        {!isMobile && (
+          <aside className={`transition-all duration-300 ease-in-out bg-white shadow-lg flex-shrink-0 relative ${isEditorExpanded ? "w-full md:w-[500px]" : "w-0"} overflow-hidden h-screen`}>
+            {renderEditorContent()}
+          </aside>
+        )}
+
+        {/* --- Main live preview pane --- */}
+        <main className={`flex-1 p-2 sm:p-6 md:p-8 overflow-auto flex flex-col w-full ${isMobile ? "pb-28" : ""}`}>
+          {/* --- Sticky Toolbar Centering Wrapper (anchors toolbar horizontally even during horizontal scroll) --- */}
+          <div className="sticky top-0 left-0 w-full flex justify-center z-20 pointer-events-none mb-4 shrink-0">
+            <div className="pointer-events-auto bg-white p-1.5 sm:p-2 rounded-xl shadow-md flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-[calc(100vw-1rem)] sm:max-w-fit">
+              {/* Group 1: Navigation, Undo/Redo & Zoom Controls */}
+              <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap shrink-0">
+                <ActionButton
+                  onClick={handleHome}
+                  label="Home"
+                  className="h-7 sm:h-8 px-2 sm:px-3 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm flex items-center justify-center gap-1.5"
+                >
+                  <Home className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span className="hidden sm:inline whitespace-nowrap">Home</span>
+                </ActionButton>
+
+                {/* Undo / Redo in preview toolbar whenever only one can be shown at a time */}
+                {(isMobile || !isEditorExpanded) && (
+                  <div className="flex items-center gap-1 border-l border-r border-gray-200 px-1 mx-0.5">
+                    <ActionButton
+                      onClick={handleUndo}
+                      disabled={!canUndo}
+                      label="Undo (Ctrl+Z)"
+                      showTooltipOnHover={true}
+                      className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded text-sm flex items-center justify-center gap-1 transition-all ${canUndo
+                        ? "bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 shadow-sm"
+                        : "bg-slate-50 text-slate-300 cursor-not-allowed opacity-60"
+                        }`}
+                    >
+                      <Undo2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                    </ActionButton>
+
+                    <ActionButton
+                      onClick={handleRedo}
+                      disabled={!canRedo}
+                      label="Redo (Ctrl+Y)"
+                      showTooltipOnHover={true}
+                      className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded text-sm flex items-center justify-center gap-1 transition-all ${canRedo
+                        ? "bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 shadow-sm"
+                        : "bg-slate-50 text-slate-300 cursor-not-allowed opacity-60"
+                        }`}
+                    >
+                      <Redo2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                    </ActionButton>
+                  </div>
+                )}
+
+                <ActionButton
+                  onClick={() => setZoomLevel(z => Math.max(0.2, z - 0.1))}
+                  label="Zoom Out"
+                  showTooltipOnHover={true}
+                  className="h-7 sm:h-8 px-2 sm:px-3 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-bold flex items-center justify-center"
+                >
+                  -
+                </ActionButton>
+                <ActionButton
+                  onClick={() => setZoomLevel(1)}
+                  label="Reset Zoom"
+                  showTooltipOnHover={true}
+                  className="h-7 sm:h-8 px-2 sm:px-3 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm flex items-center justify-center"
+                >
+                  <span className="whitespace-nowrap">Reset</span>
+                </ActionButton>
+                <ActionButton
+                  onClick={() => setZoomLevel(z => z + 0.1)}
+                  label="Zoom In"
+                  showTooltipOnHover={true}
+                  className="h-7 sm:h-8 px-2 sm:px-3 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 font-bold flex items-center justify-center"
+                >
+                  +
+                </ActionButton>
+                <input
+                  type="text"
+                  value={zoomInputVal}
+                  onChange={handleZoomInputChange}
+                  onBlur={handleZoomInputBlur}
+                  onKeyDown={handleZoomInputKeyDown}
+                  className="h-7 sm:h-8 text-sm text-gray-600 w-12 sm:w-16 text-center bg-gray-50 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 shrink-0"
+                  aria-label="Zoom percentage"
+                />
+              </div>
+
+              {/* Divider between groups on wide screens */}
+              <div className="hidden lg:block h-6 w-px bg-gray-200 mx-0.5 shrink-0" />
+
+              {/* Group 2: Customizations, Install, Save Config & PDF */}
+              <div className="flex items-center gap-1 sm:gap-1.5 flex-nowrap shrink-0">
+                {/* Color picker and Paper Layout selector for Modern Creative only */}
+                {selectedTemplate === "modern-creative" && (
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="relative">
+                      <ActionButton
+                        onClick={() => setShowColorPicker(!showColorPicker)}
+                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm focus:outline-none ring-1 ring-gray-300 transition-transform hover:scale-105 shrink-0"
+                        style={{ backgroundColor: themeColor }}
+                        label="Change Theme Color"
+                        showTooltipOnHover={true}
+                      />
+                      {showColorPicker && (
+                        <Fragment>
+                          <div className="fixed inset-0 z-10" onClick={() => setShowColorPicker(false)} />
+                          <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-white p-3 rounded-xl shadow-xl border border-gray-100 flex gap-2 z-20 animate-fade-in">
+                            {THEME_COLOR_OPTIONS.map(opt => (
+                              <button
+                                key={opt.name}
+                                onClick={() => { setThemeColor(opt.hex); setShowColorPicker(false); }}
+                                className="w-8 h-8 rounded-full hover:scale-110 transition-transform ring-1 ring-gray-200 border-2 border-white shadow-sm shrink-0"
+                                style={{ backgroundColor: opt.hex }}
+                                title={opt.name}
+                              />
+                            ))}
+                          </div>
+                        </Fragment>
+                      )}
+                    </div>
+
+                    <select
+                      id="paper-layout-select"
+                      value={selectedPaperLayout}
+                      onChange={(e) => setSelectedPaperLayout(e.target.value)}
+                      className="h-7 sm:h-8 px-1.5 sm:px-2 bg-white text-gray-700 rounded border border-gray-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-sm cursor-pointer shrink-0"
+                      title="Select Paper Layout / Page Size"
+                      aria-label="Select paper layout"
+                    >
+                      {Object.values(PAPER_LAYOUTS).map((layout) => (
+                        <option key={layout.id} value={layout.id}>
+                          {layout.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {/* Install App Button */}
+                {isInstallable && (
+                  <ActionButton
+                    onClick={installApp}
+                    label="Install as an App"
+                    className="h-7 sm:h-8 px-2 sm:px-3 bg-teal-600 hover:bg-teal-700 text-white rounded text-sm flex items-center justify-center gap-1.5 transition-colors animate-pulse shrink-0"
+                  >
+                    <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                    <span className="whitespace-nowrap">Install</span>
+                  </ActionButton>
+                )}
+
+                {/* Save Configuration Button */}
+                <ActionButton
+                  onClick={handleSaveConfig}
+                  label="Save Config"
+                  className="h-7 sm:h-8 px-2 sm:px-3 bg-slate-700 hover:bg-slate-800 text-white rounded text-sm flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                >
+                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span className="whitespace-nowrap">Save Config</span>
+                </ActionButton>
+
+                {/* PDF Generation Button */}
+                <ActionButton
+                  onClick={handleDownloadPdf}
+                  disabled={isDownloading}
+                  label={isDownloading ? "Generating..." : "Save as PDF"}
+                  className={`h-7 sm:h-8 px-2 sm:px-3 text-white rounded text-sm flex items-center justify-center gap-1.5 transition-colors shrink-0 ${isDownloading ? "bg-green-400 cursor-wait" : "bg-green-500 hover:bg-green-600"
+                    }`}
+                >
+                  {isDownloading ? (
+                    <svg className="animate-spin h-3.5 w-3.5 sm:h-4 sm:w-4 text-white shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                  ) : (
+                    <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  )}
+                  <span className="whitespace-nowrap">{isDownloading ? "Generating..." : "PDF"}</span>
+                </ActionButton>
+              </div>
+            </div>
+          </div>
+
+          {/* --- Scalable Preview Outer Sizing & Centering Wrapper --- */}
+          <div className="min-w-full w-fit flex justify-center px-2 sm:px-4 py-4 shrink-0">
+            <div
+              style={{
+                width: previewSize.width ? `${previewSize.width * zoomLevel}px` : "auto",
+                height: previewSize.height ? `${previewSize.height * zoomLevel}px` : "auto",
+              }}
+              className="relative shrink-0 transition-[width,height] duration-200"
+            >
+              <div
+                ref={previewContainerRef}
+                style={{
+                  transform: `scale(${zoomLevel})`,
+                  transformOrigin: "top left",
+                }}
+                className="absolute top-0 left-0 w-max origin-top-left transition-transform duration-200 resume-preview-container"
+              >
+                {selectedTemplate === "on-campus" ? (
+                  <OnCampusPreview
+                    ref={resumePreviewRef}
+                    resumeData={resumeData}
+                    onPhotoUploadClick={triggerPhotoUpload}
+                    onLogoUploadClick={openLogoSelection}
+                    unlockTableBorders={unlockTableBorders}
+                    setResumeData={setResumeData}
+                    dateItalics={dateItalics}
+                    onOverflowSectionsChange={handleOverflowSectionsChange}
+                  />
+                ) : selectedTemplate === "modern-creative" ? (
+                  <ModernCreativePreview
+                    ref={resumePreviewRef}
+                    resumeData={resumeData}
+                    themeColor={themeColor}
+                    onPhotoUploadClick={triggerPhotoUpload}
+                    isDownloading={isDownloading}
+                    dateItalics={dateItalics}
+                    paperLayout={PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4}
+                  />
+                ) : (
+                  <CorporateMinimalPreview
+                    ref={resumePreviewRef}
+                    resumeData={resumeData}
+                    dateItalics={dateItalics}
+                  />
+                )}
+              </div>
+            </div>
           </div>
         </main>
 
-        {/* --- Drawer Toggle Buttons --- */}
-        {!isEditorExpanded && (
+        {/* --- Mobile Bottom Tray and Dock Pull Button --- */}
+        {isMobile && (
+          <>
+            {/* Docked button when tray is collapsed on mobile */}
+            {isTrayCollapsed && (
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 animate-fade-in">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTrayCollapsed(false);
+                    setTrayHeight(preferredHeight || Math.round(window.innerHeight * 0.55));
+                  }}
+                  className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-2xl font-bold text-sm flex items-center gap-2 border border-white/20 active:scale-95 transition-all whitespace-nowrap shadow-blue-500/30"
+                  aria-label="Open Resume Editor"
+                >
+                  <ChevronUp className="h-4 w-4 shrink-0" />
+                  <span className="whitespace-nowrap">Edit Resume</span>
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${saveStatus === "Saving..." ? "bg-amber animate-ping" : saveStatus === "Saved" ? "bg-emerald" : "bg-paprika"}`} />
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Bottom Sheet Tray */}
+            <div
+              style={{
+                height: isTrayCollapsed ? '0px' : `${trayHeight}px`,
+                maxHeight: '100dvh',
+                transition: isDraggingTray ? 'none' : 'height 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
+              }}
+              className={`fixed inset-x-0 bottom-0 z-40 bg-white shadow-2xl flex flex-col border-t border-slate-200 overflow-hidden ${isTrayFullscreen ? "rounded-t-none" : "rounded-t-2xl"
+                } ${isTrayCollapsed ? "pointer-events-none translate-y-full" : "translate-y-0"}`}
+            >
+              {/* Sticky Drag Header (Always stays on screen even when editor is scrolled) */}
+              <div
+                onPointerDown={handleTrayPointerDown}
+                onPointerMove={handleTrayPointerMove}
+                onPointerUp={handleTrayPointerUp}
+                onPointerCancel={handleTrayPointerUp}
+                className="sticky top-0 z-30 bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center justify-between select-none touch-none cursor-grab active:cursor-grabbing shrink-0"
+                style={{ touchAction: 'none' }}
+              >
+                {/* Down arrow for collapsing or dragging */}
+                <button
+                  type="button"
+                  onPointerDown={handleDownArrowPointerDown}
+                  onPointerMove={handleDownArrowPointerMove}
+                  onClick={handleDownArrowClick}
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                  title={isTrayFullscreen ? "Collapse or shrink editor" : "Collapse editor"}
+                  aria-label="Collapse editor"
+                >
+                  <ChevronDown className="h-5 w-5 shrink-0" />
+                </button>
+
+                {/* Center drag indicator handle */}
+                <div className="flex flex-col items-center justify-center flex-1 mx-2 pointer-events-none">
+                  <div className="w-10 h-1.5 bg-slate-300 rounded-full mb-1" />
+                  <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider whitespace-nowrap">
+                    Resume Editor
+                  </span>
+                </div>
+
+                {/* Fullscreen / Partial toggle button */}
+                <button
+                  type="button"
+                  onClick={handleToggleFullscreen}
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200 active:scale-95 transition-all flex items-center justify-center shrink-0 cursor-pointer"
+                  title={isTrayFullscreen ? "Shrink to partial height" : "Expand to fullscreen"}
+                  aria-label={isTrayFullscreen ? "Shrink to partial height" : "Expand to fullscreen"}
+                >
+                  {isTrayFullscreen ? <Minimize2 className="h-4 w-4 shrink-0" /> : <Maximize2 className="h-4 w-4 shrink-0" />}
+                </button>
+              </div>
+
+              {/* Editor Content inside bottom sheet */}
+              {renderEditorContent()}
+            </div>
+          </>
+        )}
+
+        {/* --- Desktop Drawer Toggle Buttons --- */}
+        {!isMobile && !isEditorExpanded && (
           <button
             onClick={() => setIsEditorExpanded(true)}
-            className="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-blue-600 text-white rounded-r-lg px-2 py-4 shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 ease-in-out"
+            className="fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-blue-600 text-white rounded-r-lg px-2 py-4 shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 ease-in-out cursor-pointer"
             aria-label="Show Editor"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -986,10 +1546,10 @@ const BuilderPage = () => {
             </svg>
           </button>
         )}
-        {isEditorExpanded && (
+        {!isMobile && isEditorExpanded && (
           <button
             onClick={() => setIsEditorExpanded(false)}
-            className="fixed top-1/2 -translate-y-1/2 z-30 bg-blue-600 text-white rounded-l-lg px-2 py-4 shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 ease-in-out left-full md:left-[500px] -translate-x-full"
+            className="fixed top-1/2 -translate-y-1/2 z-30 bg-blue-600 text-white rounded-l-lg px-2 py-4 shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-300 ease-in-out left-full md:left-[500px] -translate-x-full cursor-pointer"
             aria-label="Hide Editor"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1127,12 +1687,13 @@ const BuilderPage = () => {
                   const previewEl = resumePreviewRef.current?.getHtmlForPdf();
                   const pages = previewEl ? previewEl.querySelectorAll(".resume-page-container") : [];
                   if (pages.length > 2) {
+                    setPageCount(pages.length);
                     setShowPageCountPrompt(true);
                   } else {
                     triggerPrint();
                   }
                 }}
-                className="flex-1 px-4 py-3 bg-cerulean hover:bg-cerulean/90 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center"
+                className="flex-1 px-4 py-3 bg-cerulean hover:bg-cerulean/90 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center whitespace-nowrap"
               >
                 I Understand
               </button>
@@ -1148,14 +1709,12 @@ const BuilderPage = () => {
           <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-100">
             <h3 className="text-xl font-bold text-slate-900 mb-4 text-center">Resume Page Limit</h3>
             <p className="text-slate-600 text-sm mb-6 leading-relaxed text-center">
-              Your resume exceeds 2 pages (currently rendering <strong>{
-                (resumePreviewRef.current?.getHtmlForPdf()?.querySelectorAll(".resume-page-container")?.length || 3)
-              } pages</strong>). It is highly recommended to keep your resume under 2 pages as per T&P instructions.
+              Your resume exceeds 2 pages (currently rendering <strong>{pageCount} pages</strong>). It is highly recommended to keep your resume under 2 pages as per T&P instructions.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowPageCountPrompt(false)}
-                className="flex-1 px-4 py-3 bg-dimgrey hover:bg-dimgrey/90 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center"
+                className="flex-1 px-4 py-3 bg-dimgrey hover:bg-dimgrey/90 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center whitespace-nowrap"
               >
                 Go Back
               </button>
@@ -1164,7 +1723,7 @@ const BuilderPage = () => {
                   setShowPageCountPrompt(false);
                   triggerPrint();
                 }}
-                className="flex-1 px-4 py-3 bg-cerulean hover:bg-cerulean/90 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center"
+                className="flex-1 px-4 py-3 bg-cerulean hover:bg-cerulean/90 text-white rounded-lg font-bold text-sm shadow-md transition-all flex items-center justify-center whitespace-nowrap"
               >
                 Proceed Anyway
               </button>
