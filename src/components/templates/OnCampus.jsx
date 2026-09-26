@@ -222,6 +222,23 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+          <div className="flex-1">
+            <label htmlFor="allow-header-overflow" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+              Allow overflow
+            </label>
+            <span className="block text-[11px] text-blue-600 mt-0.5">
+              Gradually reduces logo and photo spacing to fit long names or degrees on a single line
+            </span>
+          </div>
+          <input
+            id="allow-header-overflow"
+            type="checkbox"
+            checked={!!resumeData.allowOverflow}
+            onChange={(e) => setResumeData(prev => ({ ...prev, allowOverflow: e.target.checked }))}
+            className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+          />
+        </div>
         <OnCampusTextInput label="Full Name" name="name" value={resumeData.personalDetails.name} onChange={handlePersonalDetailsChange} />
         <OnCampusTextInput label="Roll No." name="rollNo" value={resumeData.personalDetails.rollNo || ""} onChange={handlePersonalDetailsChange} />
         <div className="mb-4">
@@ -1148,7 +1165,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
       className="bg-white shadow-lg pt-14 px-10 pb-2 leading-relaxed w-[210mm] text-black"
       style={{ fontFamily: "Lato, sans-serif" }}
     >
-      <header className="flex items-start justify-between pb-4 text-[15px]">
+      <header className="w-full flex items-start justify-between pb-4 text-[15px]">
         <div className="flex items-center flex-grow min-w-0">
           {personalDetails.logo && <img src={personalDetails.logo} alt="Institute Logo" className="h-36 w-36 mr-6 flex-shrink-0" />}
           <div className="flex-grow min-w-0">
@@ -1523,6 +1540,136 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
         return;
       }
 
+      if (resumeData.allowOverflow) {
+        const logoImg = headerEl.querySelector('img[alt="Institute Logo"]');
+        const photoImg = headerEl.querySelector('img[alt="Profile"]');
+        const nameH1 = headerEl.querySelector('h1');
+        const nameSpan = headerEl.querySelector('h1 span') || nameH1;
+        const textContainer = nameSpan?.closest('.flex-grow');
+        const degreeP = textContainer?.querySelector('p');
+
+        if (textContainer) {
+          // Measure unwrapped single-line widths in the exact same font context of scratchDiv
+          const measureSpan = document.createElement("span");
+          measureSpan.style.position = "absolute";
+          measureSpan.style.visibility = "hidden";
+          measureSpan.style.whiteSpace = "nowrap";
+          measureSpan.style.left = "-9999px";
+          scratchDiv.appendChild(measureSpan);
+
+          measureSpan.className = "font-bold tracking-wide text-[25px]";
+          measureSpan.textContent = resumeData.personalDetails?.name || "";
+          const nameWidth = measureSpan.getBoundingClientRect().width;
+
+          measureSpan.className = "text-[15px]";
+          measureSpan.textContent = resumeData.personalDetails?.degree || "";
+          const degreeWidth = measureSpan.getBoundingClientRect().width;
+
+          scratchDiv.removeChild(measureSpan);
+
+          const availableWidth = textContainer.getBoundingClientRect().width;
+          const neededWidth = Math.max(nameWidth, degreeWidth);
+          // 2px buffer for subpixel anti-aliasing / letter-spacing
+          const delta = Math.max(0, neededWidth - availableWidth + 2);
+
+          if (delta > 0) {
+            // Stage 1: Left spacing down to 12px lower bound (Logo margin-right from 24px down to 12px)
+            const leftReduction = Math.min(delta, 12); // 24 - 12 = 12px
+            let remainingDelta = delta - leftReduction;
+
+            // Stage 2: Right side expansion (Photo margin-left from 16px down to 12px, symmetric with left)
+            const rightReduction = Math.min(remainingDelta, 4); // 16 - 4 = 12px
+            remainingDelta -= rightReduction;
+
+            // Stage 3: Symmetric outward push (up to 5px each side)
+            const pushEach = Math.min(Math.ceil(remainingDelta / 2), 5);
+            remainingDelta = Math.max(0, remainingDelta - (pushEach * 2));
+
+            // Stage 4: Reduce logo size (maximum 15%, keeping it centered)
+            let logoReduction = 0;
+            if (remainingDelta > 0 && logoImg) {
+              const baseLogoSize = 144;
+              const maxLogoReduction = baseLogoSize * 0.15; // 21.6px
+              logoReduction = Math.min(remainingDelta, maxLogoReduction);
+              remainingDelta -= logoReduction;
+
+              const newLogoSize = baseLogoSize - logoReduction;
+              logoImg.style.setProperty("width", `${newLogoSize}px`, "important");
+              logoImg.style.setProperty("height", `${newLogoSize}px`, "important");
+            }
+
+            if (logoImg) {
+              const newMr = 24 - leftReduction;
+              logoImg.style.setProperty("margin-right", `${newMr}px`, "important");
+              if (pushEach > 0) {
+                logoImg.style.setProperty("margin-left", `-${pushEach}px`, "important");
+              }
+            }
+
+            if (photoImg) {
+              photoImg.style.setProperty("margin-left", "auto", "important");
+              if (pushEach > 0) {
+                photoImg.style.setProperty("margin-right", `-${pushEach}px`, "important");
+              }
+            }
+
+            // Effective total horizontal width available for text
+            const totalGained = leftReduction + rightReduction + (pushEach * 2) + logoReduction;
+            const effectiveAvailableWidth = availableWidth + totalGained;
+
+            // Stage 5: If that doesn't cut it either, drop font size down pt by pt (1 pt = 1.333px)
+            const ptInPx = 96 / 72;
+            const measureSpan = document.createElement("span");
+            measureSpan.style.position = "absolute";
+            measureSpan.style.visibility = "hidden";
+            measureSpan.style.whiteSpace = "nowrap";
+            measureSpan.style.left = "-9999px";
+
+            // Drop Name font size if needed
+            let currentNameFontSize = 25; // default text-[25px]
+            let currentMeasuredNameWidth = nameWidth;
+            while (currentMeasuredNameWidth > effectiveAvailableWidth && currentNameFontSize > 14) {
+              currentNameFontSize -= ptInPx;
+              measureSpan.className = "font-bold tracking-wide";
+              measureSpan.style.fontSize = `${currentNameFontSize}px`;
+              measureSpan.textContent = resumeData.personalDetails?.name || "";
+              scratchDiv.appendChild(measureSpan);
+              currentMeasuredNameWidth = measureSpan.getBoundingClientRect().width;
+              scratchDiv.removeChild(measureSpan);
+            }
+            if (currentNameFontSize < 25 && nameH1) {
+              nameH1.style.setProperty("font-size", `${currentNameFontSize}px`, "important");
+            }
+
+            // Drop Degree font size if needed
+            let currentDegreeFontSize = 15; // default text-[15px]
+            let currentMeasuredDegreeWidth = degreeWidth;
+            while (currentMeasuredDegreeWidth > effectiveAvailableWidth && currentDegreeFontSize > 10) {
+              currentDegreeFontSize -= ptInPx;
+              measureSpan.className = "";
+              measureSpan.style.fontSize = `${currentDegreeFontSize}px`;
+              measureSpan.textContent = resumeData.personalDetails?.degree || "";
+              scratchDiv.appendChild(measureSpan);
+              currentMeasuredDegreeWidth = measureSpan.getBoundingClientRect().width;
+              scratchDiv.removeChild(measureSpan);
+            }
+            if (currentDegreeFontSize < 15 && degreeP) {
+              degreeP.style.setProperty("font-size", `${currentDegreeFontSize}px`, "important");
+            }
+
+            if (nameH1) {
+              nameH1.style.whiteSpace = "nowrap";
+            }
+            if (nameSpan) {
+              nameSpan.style.whiteSpace = "nowrap";
+            }
+            if (degreeP) {
+              degreeP.style.whiteSpace = "nowrap";
+            }
+          }
+        }
+      }
+
       setHeaderHtml(headerEl.outerHTML);
       setFooterHtml(footerEl.outerHTML);
 
@@ -1715,7 +1862,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
             <div className={`resume-page-container overflow-hidden bg-white shadow-lg px-10 pb-2 w-[210mm] h-[297mm] flex flex-col text-black leading-relaxed relative ${idx === 0 ? "pt-14" : "pt-10"}`}>
               {idx === 0 && (
                 <Fragment>
-                  <div dangerouslySetInnerHTML={{ __html: headerHtml }} />
+                  <div className="w-full" dangerouslySetInnerHTML={{ __html: headerHtml }} />
                   <hr className="border-t-[2px] border-black mt-4 mb-2 -mx-10" />
                 </Fragment>
               )}
