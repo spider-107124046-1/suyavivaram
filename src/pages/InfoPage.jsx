@@ -296,7 +296,7 @@ const SavingTab = () => (
       <FeatureCard
         icon="📥"
         title="Load Config"
-        description='On the home page, click "Load Resume" and select your saved .json file to instantly restore your resume.'
+        description='On the home page, click "Load Saved JSON" and select your saved .json file to instantly restore your resume.'
         accent="dimgrey"
       />
       <FeatureCard

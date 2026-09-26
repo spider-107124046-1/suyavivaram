@@ -625,7 +625,7 @@ const BuilderPage = () => {
       const triggerToast = () => {
         if (toastShown) return;
         toastShown = true;
-        showToast("You have saved the config! To load it later, use 'Load Resume' on homepage. To save PDF, use the PDF button.", 10000);
+        showToast("You have saved the config! To load it later, use 'Load Saved JSON' on homepage. To save PDF, use the PDF button.", 10000);
         window.removeEventListener('focus', triggerToast);
       };
       window.addEventListener('focus', triggerToast);

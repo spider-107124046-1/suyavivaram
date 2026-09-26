@@ -194,7 +194,7 @@ const LandingPage = () => {
             ...and save those minutes the subsequent times! Improved version of resumify.live focusing on making the NITT On-campus Resume template a lesser pain to edit. (All my homies hate Microsoft Word!)
           </p>
 
-          {/* Get Started and Load Resume Buttons */}
+          {/* Get Started and Load Saved JSON Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={navigateToTemplates}
@@ -223,7 +223,7 @@ const LandingPage = () => {
               className="px-8 py-4 bg-dimgrey hover:bg-dimgrey/90 text-white text-lg font-bold rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 flex items-center gap-3 min-w-[200px] justify-center"
               id="load-resume-button"
             >
-              <span>Load Resume</span>
+              <span>Load Saved JSON</span>
             </button>
             {isInstallable && (
               <button
