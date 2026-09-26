@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save, Printer, Download, Copy, Check } from 'lucide-react';
@@ -184,6 +184,16 @@ const BuilderPage = () => {
     const saved = localStorage.getItem(`suyavivaram_dateItalics_${selectedTemplate}`);
     return saved === null ? true : saved === 'true';
   });
+  const [overflowingSections, setOverflowingSections] = useState([]);
+
+  const handleOverflowSectionsChange = useCallback((sections) => {
+    setOverflowingSections(prev => {
+      if (prev.length === sections.length && prev.every((val, i) => val === sections[i])) {
+        return prev;
+      }
+      return sections;
+    });
+  }, []);
   const [hasChanges, setHasChanges] = useState(false);
   const [saveStatus, setSaveStatus] = useState("Saved");
   const [draftAvailable, setDraftAvailable] = useState(false);
@@ -730,6 +740,7 @@ const BuilderPage = () => {
                   logoFileInputRef={logoFileInputRef}
                   unlockTableBorders={unlockTableBorders}
                   setUnlockTableBorders={setUnlockTableBorders}
+                  overflowingSections={overflowingSections}
                 />
               ) : selectedTemplate === "modern-creative" ? (
                 <ModernCreativeEditor
@@ -875,6 +886,7 @@ const BuilderPage = () => {
                 unlockTableBorders={unlockTableBorders}
                 setResumeData={setResumeData}
                 dateItalics={dateItalics}
+                onOverflowSectionsChange={handleOverflowSectionsChange}
               />
             ) : selectedTemplate === "modern-creative" ? (
               <ModernCreativePreview

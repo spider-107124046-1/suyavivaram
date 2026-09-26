@@ -75,6 +75,7 @@ export const DEFAULT_RESUME_DATA = {
   ],
   educationColWidths: null,
   educationRowHeights: null,
+  hideContinuedHeader: {},
   languages: [],
   webLinks: [],
   coursework: [],

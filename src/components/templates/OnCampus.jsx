@@ -21,13 +21,23 @@ import {
   rotateImage
 } from '../../utils/helpers';
 
-export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, logoFileInputRef, unlockTableBorders, setUnlockTableBorders }) => {
+export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, logoFileInputRef, unlockTableBorders, setUnlockTableBorders, overflowingSections = [] }) => {
   const [cropSrc, setCropSrc] = useState("");
   const [crop, setCrop] = useState();
   const [completedCrop, setCompletedCrop] = useState();
   const [showCropModal, setShowCropModal] = useState(false);
   const [cropTarget, setCropTarget] = useState(null);
   const imageRef = useRef(null);
+
+  const handleToggleHideContinuedHeader = (sectionKey, isChecked) => {
+    setResumeData(prev => ({
+      ...prev,
+      hideContinuedHeader: {
+        ...(prev.hideContinuedHeader || {}),
+        [sectionKey]: isChecked
+      }
+    }));
+  };
 
   const handlePersonalDetailsChange = (e) => {
     const { name, value } = e.target;
@@ -259,6 +269,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("education") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-education" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Educational Qualification&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-education"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.education}
+              onChange={(e) => handleToggleHideContinuedHeader("education", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         <ReorderControl
           itemsCount={resumeData.education.length}
           onReorder={(order) => handleReorderListItems("education", order)}
@@ -332,6 +361,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("achievements") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-achievements" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Academic Achievements&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-achievements"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.achievements}
+              onChange={(e) => handleToggleHideContinuedHeader("achievements", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         <ReorderControl
           itemsCount={resumeData.achievements.length}
           onReorder={(order) => handleReorderListItems("achievements", order)}
@@ -369,6 +417,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("internships") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-internships" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Internship Experience&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-internships"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.internships}
+              onChange={(e) => handleToggleHideContinuedHeader("internships", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         <ReorderControl
           itemsCount={resumeData.internships.length}
           onReorder={(order) => handleReorderListItems("internships", order)}
@@ -415,6 +482,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("projects") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-projects" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Projects&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-projects"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.projects}
+              onChange={(e) => handleToggleHideContinuedHeader("projects", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         <ReorderControl
           itemsCount={resumeData.projects.length}
           onReorder={(order) => handleReorderListItems("projects", order)}
@@ -460,6 +546,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("skills") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-skills" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Technical Skills and Certifications&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-skills"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.skills}
+              onChange={(e) => handleToggleHideContinuedHeader("skills", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         <OnCampusTextArea
           label="Description"
           name="skillsDescription"
@@ -510,6 +615,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("positions") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-positions" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Positions of Responsibility&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-positions"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.positions}
+              onChange={(e) => handleToggleHideContinuedHeader("positions", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         <ReorderControl
           itemsCount={resumeData.positions.length}
           onReorder={(order) => handleReorderListItems("positions", order)}
@@ -556,6 +680,25 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
           </svg>
         }
       >
+        {overflowingSections.includes("activities") && (
+          <div className="mb-4 p-3 bg-blue-50/80 border border-blue-200 rounded-xl shadow-sm flex items-center justify-between gap-3">
+            <div className="flex-1">
+              <label htmlFor="hide-header-activities" className="text-xs font-semibold text-blue-900 cursor-pointer select-none block">
+                Hide header on next page
+              </label>
+              <span className="block text-[11px] text-blue-600 mt-0.5">
+                Disable the repeated &quot;Extracurricular Activities&quot; heading on the next page
+              </span>
+            </div>
+            <input
+              id="hide-header-activities"
+              type="checkbox"
+              checked={!!resumeData.hideContinuedHeader?.activities}
+              onChange={(e) => handleToggleHideContinuedHeader("activities", e.target.checked)}
+              className="w-4 h-4 accent-blue-600 cursor-pointer rounded"
+            />
+          </div>
+        )}
         {resumeData.activities.map(item => (
           <div key={item.id} className="mb-4">
             <OnCampusTextArea label={item.title} name="description" value={item.description} onChange={e => handleListItemChange("activities", item.id, e)} />
@@ -1032,7 +1175,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
       <hr className="border-t-[2px] border-black mt-4 mb-2 -mx-10" />
       <main className="text-[15px] pt-2" style={{ lineHeight: resumeData.lineSpacing || 1.625 }}>
         {education && education.length > 0 && (
-          <ResumeSection title="Educational Qualification">
+          <ResumeSection title="Educational Qualification" sectionKey="education">
             <div className="mt-3.5">
               <ResizableEduTable
                 education={education}
@@ -1045,14 +1188,14 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
           </ResumeSection>
         )}
         {achievements && achievements.length > 0 && (
-          <ResumeSection title="Academic Achievements" splittable={true}>
+          <ResumeSection title="Academic Achievements" splittable={true} sectionKey="achievements">
             <ul className="custom-bullet-list technical-skills-list space-y-1 text-[15px]">
               {achievements.map(item => <li key={item.id} dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />)}
             </ul>
           </ResumeSection>
         )}
         {internships && internships.length > 0 && (
-          <ResumeSection title="Internship Experience" splittable={true}>
+          <ResumeSection title="Internship Experience" splittable={true} sectionKey="internships">
             <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
               {internships.map(item => (
                 <li key={item.id}>
@@ -1073,7 +1216,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
           </ResumeSection>
         )}
         {projects && projects.length > 0 && (
-          <ResumeSection title="Projects" splittable={true}>
+          <ResumeSection title="Projects" splittable={true} sectionKey="projects">
             <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
               {projects.map(item => (
                 <li key={item.id}>
@@ -1094,7 +1237,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
           </ResumeSection>
         )}
         {((skills && skills.length > 0) || (skillsDescription && skillsDescription.trim() !== "")) && (
-          <ResumeSection title="Technical Skills and Certifications" splittable={false}>
+          <ResumeSection title="Technical Skills and Certifications" splittable={false} sectionKey="skills">
             {skillsDescription && skillsDescription.trim() !== "" && (
               <div 
                 className="text-[15px] mb-3 text-justify" 
@@ -1115,7 +1258,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
           </ResumeSection>
         )}
         {positions && positions.length > 0 && (
-          <ResumeSection title="Positions of Responsibility" splittable={true}>
+          <ResumeSection title="Positions of Responsibility" splittable={true} sectionKey="positions">
             <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
               {positions.map(item => (
                 <li key={item.id}>
@@ -1136,7 +1279,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
           </ResumeSection>
         )}
         {activities && activities.some(item => item.description.trim() !== "") && (
-          <ResumeSection title="Extracurricular Activities" splittable={true}>
+          <ResumeSection title="Extracurricular Activities" splittable={true} sectionKey="activities">
             <div className="space-y-3">
               {activities.map(item => item.description.trim() !== "" && (
                 <div key={item.id}>
@@ -1165,13 +1308,17 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
 
 OnCampusResumeLayout.displayName = "OnCampusResumeLayout";
 
-export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onLogoUploadClick, setResumeData, unlockTableBorders, dateItalics }, ref) => {
+export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onLogoUploadClick, setResumeData, unlockTableBorders, dateItalics, onOverflowSectionsChange }, ref) => {
   const rawLayoutRef = useRef(null);
   const pagesContainerRef = useRef(null);
   const [pagesHtml, setPagesHtml] = useState([]);
   const [headerHtml, setHeaderHtml] = useState("");
   const [footerHtml, setFooterHtml] = useState("");
   const [footerHeight, setFooterHeight] = useState(0);
+  const onOverflowSectionsChangeRef = useRef(onOverflowSectionsChange);
+  useEffect(() => {
+    onOverflowSectionsChangeRef.current = onOverflowSectionsChange;
+  });
 
   const isMobileOrSmallScreen = typeof navigator !== "undefined" && (/Mobi|Android|iPhone|iPad|iPod|Windows Phone/.test(navigator.userAgent) || (typeof window !== "undefined" && window.innerWidth < 800));
 
@@ -1411,10 +1558,12 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       let currentPageHtml = "";
       let currentPageHeight = 0;
       let isFirstPage = true;
+      const detectedOverflowSections = [];
 
       for (const section of sections) {
         let pageMaxHeight = isFirstPage ? firstPageMaxHeight : subsequentPageMaxHeight;
         const sectionHeight = getOuterHeight(section);
+        const sectionKey = section.getAttribute("data-section-key") || "";
 
         if (currentPageHeight + sectionHeight <= pageMaxHeight) {
           currentPageHtml += section.outerHTML;
@@ -1454,6 +1603,9 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
               }
 
               if (secondPartHtml !== "") {
+                if (sectionKey) {
+                  detectedOverflowSections.push(sectionKey);
+                }
                 pages.push(currentPageHtml);
                 isFirstPage = false;
                 pageMaxHeight = subsequentPageMaxHeight;
@@ -1462,11 +1614,17 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
                 const cloneSecondList = cloneSecond.querySelector("ul, div.space-y-3");
                 if (cloneSecondList) cloneSecondList.innerHTML = secondPartHtml;
 
+                const shouldHideHeader = !!(resumeData.hideContinuedHeader && resumeData.hideContinuedHeader[sectionKey]);
+                if (shouldHideHeader) {
+                  const secondHeader = cloneSecond.querySelector(".section-header-flex");
+                  if (secondHeader) secondHeader.remove();
+                }
+
                 const sectionStyle = window.getComputedStyle(section);
                 const sectionMarginBottom = parseInt(sectionStyle.marginBottom, 10) || 0;
 
                 currentPageHtml = cloneSecond.outerHTML;
-                currentPageHeight = sectionHeaderHeight + secondPartHeight + sectionMarginBottom;
+                currentPageHeight = (shouldHideHeader ? 0 : sectionHeaderHeight) + secondPartHeight + sectionMarginBottom;
               } else {
                 pages.push(currentPageHtml);
                 isFirstPage = false;
@@ -1497,6 +1655,12 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       }
 
       setPagesHtml(pages);
+      if (onOverflowSectionsChangeRef.current) {
+        const cb = onOverflowSectionsChangeRef.current;
+        setTimeout(() => {
+          if (active) cb(detectedOverflowSections);
+        }, 0);
+      }
       if (scratchDiv.parentElement) scratchDiv.parentElement.removeChild(scratchDiv);
     };
 

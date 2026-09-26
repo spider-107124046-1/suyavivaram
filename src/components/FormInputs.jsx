@@ -240,13 +240,17 @@ export const CorporateTextArea = ({ label, value, name, rows = 3, onChange }) =>
   );
 };
 
-export const ResumeSection = ({ title, children, splittable = false }) => {
+export const ResumeSection = ({ title, children, splittable = false, sectionKey }) => {
   const handleClick = () => {
     window.dispatchEvent(new CustomEvent('open-resume-section', { detail: { title } }));
   };
 
   return (
-    <div className="mb-6 break-inside-avoid resume-section-container" data-splittable={splittable}>
+    <div
+      className="mb-6 break-inside-avoid resume-section-container"
+      data-splittable={splittable}
+      data-section-key={sectionKey || ""}
+    >
       <div className="flex items-center mb-1 section-header-flex">
         <h2 className="text-xl font-bold pr-4 flex-shrink-0" style={{ paddingBottom: "4px" }}>
           <span className="preview-clickable-header" data-section-title={title} onClick={handleClick}>{title}</span>
