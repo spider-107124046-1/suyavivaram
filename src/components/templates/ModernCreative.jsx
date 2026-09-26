@@ -1,4 +1,4 @@
-import { useState, useRef, useImperativeHandle, forwardRef } from 'react';
+import { useState, useRef, useImperativeHandle, forwardRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import ReactCrop from 'react-image-crop';
 import 'react-image-crop/dist/ReactCrop.css';
@@ -9,7 +9,8 @@ import {
   ReorderControl
 } from '../FormInputs';
 import {
-  THEME_COLOR_STYLES
+  THEME_COLOR_STYLES,
+  PAPER_LAYOUTS
 } from '../../utils/constants';
 import { formatInline } from '../../utils/formatInline';
 import {
@@ -255,12 +256,12 @@ export const ModernCreativeEditor = ({ resumeData, setResumeData, photoFileInput
           onReorder={(order) => handleReorderListItems("internships", order)}
           theme="purple"
         />
-        {resumeData.internships.map((item, idx) => (
+        {(resumeData.internships || []).map((item, idx) => (
           <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
             <h3 className="text-sm font-semibold text-gray-800 mb-3">Experience #{idx + 1}</h3>
-            <ModernTextInput label="Role Title" name="title" value={item.title} onChange={e => handleListItemChange("internships", item.id, e)} />
-            <ModernTextInput label="Date" name="date" value={item.date} onChange={e => handleListItemChange("internships", item.id, e)} />
-            <ModernTextArea label="Description" name="description" rows={4} value={item.description} onChange={e => handleListItemChange("internships", item.id, e)} />
+            <ModernTextInput label="Role Title" name="title" value={item.title || ""} onChange={e => handleListItemChange("internships", item.id, e)} />
+            <ModernTextInput label="Date" name="date" value={item.date !== undefined ? item.date : (item.from && item.to ? `${item.from} – ${item.to}` : item.from || item.to || "")} onChange={e => handleListItemChange("internships", item.id, e)} />
+            <ModernTextArea label="Description" name="description" rows={4} value={item.description || ""} onChange={e => handleListItemChange("internships", item.id, e)} />
 
             <div className="flex justify-end mt-3">
               <button
@@ -290,16 +291,16 @@ export const ModernCreativeEditor = ({ resumeData, setResumeData, photoFileInput
         }
       >
         <ReorderControl
-          itemsCount={resumeData.projects.length}
+          itemsCount={(resumeData.projects || []).length}
           onReorder={(order) => handleReorderListItems("projects", order)}
           theme="purple"
         />
-        {resumeData.projects.map((item, idx) => (
+        {(resumeData.projects || []).map((item, idx) => (
           <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
             <h3 className="text-sm font-semibold text-gray-800 mb-3">Project #{idx + 1}</h3>
-            <ModernTextInput label="Project Name" name="name" value={item.name} onChange={e => handleListItemChange("projects", item.id, e)} />
-            <ModernTextInput label="Date" name="date" value={item.date} onChange={e => handleListItemChange("projects", item.id, e)} />
-            <ModernTextArea label="Description" name="description" rows={4} value={item.description} onChange={e => handleListItemChange("projects", item.id, e)} />
+            <ModernTextInput label="Project Name" name="name" value={item.name || ""} onChange={e => handleListItemChange("projects", item.id, e)} />
+            <ModernTextInput label="Date" name="date" value={item.date !== undefined ? item.date : (item.from && item.to ? `${item.from} – ${item.to}` : item.from || item.to || "")} onChange={e => handleListItemChange("projects", item.id, e)} />
+            <ModernTextArea label="Description" name="description" rows={4} value={item.description || ""} onChange={e => handleListItemChange("projects", item.id, e)} />
             <div className="flex justify-end mt-3">
               <button
                 onClick={() => handleRemoveListItem("projects", item.id)}
@@ -315,6 +316,44 @@ export const ModernCreativeEditor = ({ resumeData, setResumeData, photoFileInput
           className="mt-4 w-full py-2 border-2 border-dashed border-purple-200 text-purple-600 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors font-semibold text-sm"
         >
           + Add Project
+        </button>
+      </ModernAccordion>
+
+      {/* --- Positions of Responsibility --- */}
+      <ModernAccordion
+        title="Positions of Responsibility"
+        icon={
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+        }
+      >
+        <ReorderControl
+          itemsCount={(resumeData.positions || []).length}
+          onReorder={(order) => handleReorderListItems("positions", order)}
+          theme="purple"
+        />
+        {(resumeData.positions || []).map((item, idx) => (
+          <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
+            <h3 className="text-sm font-semibold text-gray-800 mb-3">Position #{idx + 1}</h3>
+            <ModernTextInput label="Role / Title" name="title" value={item.title || ""} onChange={e => handleListItemChange("positions", item.id, e)} />
+            <ModernTextInput label="Date" name="date" value={item.date !== undefined ? item.date : (item.from && item.to ? `${item.from} – ${item.to}` : item.from || item.to || "")} onChange={e => handleListItemChange("positions", item.id, e)} />
+            <ModernTextArea label="Description" name="description" rows={4} value={item.description || ""} onChange={e => handleListItemChange("positions", item.id, e)} />
+            <div className="flex justify-end mt-3">
+              <button
+                onClick={() => handleRemoveListItem("positions", item.id)}
+                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-xs font-semibold"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        ))}
+        <button
+          onClick={() => handleAddListItem("positions", { id: generateUniqueId(), title: "", date: "", description: "" })}
+          className="mt-4 w-full py-2 border-2 border-dashed border-purple-200 text-purple-600 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors font-semibold text-sm"
+        >
+          + Add Position
         </button>
       </ModernAccordion>
 
@@ -482,8 +521,9 @@ export const ModernCreativeEditor = ({ resumeData, setResumeData, photoFileInput
   );
 };
 
-export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, dateItalics = true }, ref) => {
-  const { personalDetails, education, internships, achievements, projects, skills, activities, summary, languages } = resumeData;
+export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, dateItalics = true, paperLayout }, ref) => {
+  const { personalDetails, education, internships, achievements, projects, positions, skills, activities, summary, languages } = resumeData;
+  const activeLayout = paperLayout || PAPER_LAYOUTS.a4;
 
   const handleSectionClick = (title) => {
     window.dispatchEvent(new CustomEvent('open-resume-section', { detail: { title } }));
@@ -491,11 +531,20 @@ export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, 
 
   const formatDates = text => {
     if (!text) return "";
-    return text.replace(/<date\b([^>]*)\/?>/gi, (match, attrs) => {
-      const fromMatch = attrs.match(/from="([^"]*)"/i);
-      const toMatch = attrs.match(/to="([^"]*)"/i);
-      const from = fromMatch ? fromMatch[1] : "";
-      const to = toMatch ? toMatch[1] : "";
+    let result = text.replace(/<date\b([^>]*)>([\s\S]*?)<\/date>/gi, (match, attrs, content) => {
+      const fromMatch = attrs.match(/from=(["'])(.*?)\1/i);
+      const toMatch = attrs.match(/to=(["'])(.*?)\1/i);
+      const from = fromMatch ? fromMatch[2] : "";
+      const to = toMatch ? toMatch[2] : "";
+      const dateText = (from && to) ? `${from} – ${to}` : (from || to || content.trim());
+      if (!dateText) return "";
+      return `<span class="modern-creative-date inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded leading-normal whitespace-nowrap" style="float: right; margin-left: 0.5rem;">${dateText}</span>`;
+    });
+    result = result.replace(/<date\b([^>]*)\/?>/gi, (match, attrs) => {
+      const fromMatch = attrs.match(/from=(["'])(.*?)\1/i);
+      const toMatch = attrs.match(/to=(["'])(.*?)\1/i);
+      const from = fromMatch ? fromMatch[2] : "";
+      const to = toMatch ? toMatch[2] : "";
       let dateText = "";
       if (from && to) {
         dateText = `${from} – ${to}`;
@@ -503,9 +552,9 @@ export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, 
         dateText = from || to || "";
       }
       if (!dateText) return "";
-      const fontStyle = dateItalics ? "italic" : "normal";
-      return `<span class="subpoint-date" style="float: right; font-style: ${fontStyle}; font-weight: normal; font-size: inherit;">${dateText}</span>`;
+      return `<span class="modern-creative-date inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded leading-normal whitespace-nowrap" style="float: right; margin-left: 0.5rem;">${dateText}</span>`;
     });
+    return result;
   };
 
   const formatBold = text => {
@@ -514,259 +563,348 @@ export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, 
     return formatInline(withDates);
   };
 
+  const getItemDate = (item) => {
+    if (!item) return "";
+    if (item.date) return item.date;
+    if (item.from && item.to) return `${item.from} – ${item.to}`;
+    return item.from || item.to || "";
+  };
+
+  const renderDescription = (text) => {
+    if (!text) return null;
+    const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+    if (lines.length <= 1) {
+      return <div className="text-sm text-slate-600 leading-relaxed" dangerouslySetInnerHTML={{ __html: formatBold(text) }} />;
+    }
+    return (
+      <div className="space-y-1.5 mt-1 text-sm text-slate-600 leading-relaxed">
+        {lines.map((line, idx) => {
+          const cleanLine = line.startsWith("- ") ? line.slice(2).trim() : line.startsWith("• ") ? line.slice(2).trim() : line;
+          return (
+            <div key={idx} className="flex items-start gap-2">
+              <span className="text-slate-400 select-none mt-1 leading-none text-xs flex-shrink-0">•</span>
+              <div className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: formatBold(cleanLine) }} />
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   const colors = THEME_COLOR_STYLES[themeColor] || THEME_COLOR_STYLES["#2274a5"];
 
   return (
     <div
       ref={ref}
-      className="flex w-full min-h-[297mm] text-black modern-creative-container"
-      style={{ fontFamily: "Lato, sans-serif" }}
+      className="flex w-full text-black modern-creative-container"
+      style={{
+        fontFamily: "Lato, sans-serif",
+        width: `${activeLayout.widthMm}mm`,
+        minHeight: `${activeLayout.heightMm}mm`
+      }}
     >
       {/* Sidebar column (35%) */}
       <div
-        className="w-[35%] px-6 pb-6 flex flex-col min-h-full flex-shrink-0 modern-creative-sidebar"
+        className="w-[35%] px-6 pb-8 pt-8 flex flex-col min-h-full flex-shrink-0 modern-creative-sidebar"
         style={{ backgroundColor: themeColor }}
       >
         {personalDetails.photo && (
-          <div className="mb-8 flex justify-center pt-6">
+          <div className="mb-6 flex justify-center flex-shrink-0">
             <img
               src={personalDetails.photo}
               alt="Profile"
-              className="h-40 w-40 object-cover rounded-full border-4 shadow-xl"
+              className="h-36 w-36 object-cover rounded-full border-4 shadow-xl"
               style={{ borderColor: colors.border }}
             />
           </div>
         )}
-        <div className="mb-6">
-          <h3
-            className="text-sm font-bold uppercase tracking-widest border-b mb-3"
-            style={{ borderColor: colors.border, color: colors.textSecondary }}
-          >
-            Contact
-          </h3>
-          <div className="space-y-3 text-sm" style={{ color: colors.textPrimary }}>
-            {personalDetails.email && (
-              <div className="flex items-center break-all">
-                <img
-                  src="assets/images/mail.png" alt="Email"
-                  className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
-                />
-                <span>{personalDetails.email}</span>
-              </div>
-            )}
-            {personalDetails.contact && (
-              <div className="flex items-center">
-                <img
-                  src="assets/images/phone.png" alt="Phone"
-                  className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
-                />
-                <span>{personalDetails.contact}</span>
-              </div>
-            )}
-            {personalDetails.dob && (
-              <div className="flex items-center">
-                <img
-                  src="assets/images/calendar.png" alt="DOB"
-                  className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
-                />
-                <span>{personalDetails.dob}</span>
-              </div>
-            )}
-            {personalDetails.linkedin && (
-              <div className="flex items-center break-all">
-                <img
-                  src="assets/images/linkedin.png" alt="LinkedIn"
-                  className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
-                />
-                <a
-                  href={personalDetails.linkedin} target="_blank" rel="noopener noreferrer"
-                  className="hover:text-white transition-colors" style={{ color: "inherit" }}
-                >
-                  {personalDetails.linkedin}
-                </a>
-              </div>
-            )}
-            {personalDetails.github && (
-              <div className="flex items-center break-all">
-                <img
-                  src="assets/images/github.png" alt="GitHub"
-                  className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
-                />
-                <a
-                  href={personalDetails.github} target="_blank" rel="noopener noreferrer"
-                  className="hover:text-white transition-colors" style={{ color: "inherit" }}
-                >
-                  {personalDetails.github}
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-        {education && education.length > 0 && (
-          <div className="mb-6">
+        <div className="flex-1 flex flex-col justify-between gap-6">
+          <div>
             <h3
-              className="text-sm font-bold uppercase tracking-widest border-b pb-2 mb-3"
+              className="text-sm font-bold uppercase tracking-widest border-b mb-3"
               style={{ borderColor: colors.border, color: colors.textSecondary }}
             >
-              <span className="preview-clickable-header" onClick={() => handleSectionClick("Education")}>Education</span>
+              Contact
             </h3>
-            <div className="space-y-4">
-              {education.map((item, idx) => (
-                <div key={idx}>
-                  <h4 className="font-bold text-sm text-white">{item.degree}</h4>
-                  <p className="text-xs mb-1" style={{ color: colors.textPrimary }}>{item.institution}</p>
-                  <div className="flex justify-between text-xs" style={{ color: colors.textSecondary }}>
-                    <span>{item.year}</span>
-                    {item.grade && <span>{item.grade}</span>}
+            <div className="space-y-3 text-sm" style={{ color: colors.textPrimary }}>
+              {personalDetails.email && (
+                <div className="flex items-center break-all">
+                  <img
+                    src="assets/images/mail.png" alt="Email"
+                    className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
+                  />
+                  <span>{personalDetails.email}</span>
+                </div>
+              )}
+              {personalDetails.contact && (
+                <div className="flex items-center">
+                  <img
+                    src="assets/images/phone.png" alt="Phone"
+                    className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
+                  />
+                  <span>{personalDetails.contact}</span>
+                </div>
+              )}
+              {personalDetails.dob && (
+                <div className="flex items-center">
+                  <img
+                    src="assets/images/calendar.png" alt="DOB"
+                    className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
+                  />
+                  <span>{personalDetails.dob}</span>
+                </div>
+              )}
+              {personalDetails.linkedin && (
+                <div className="flex items-center break-all">
+                  <img
+                    src="assets/images/linkedin.png" alt="LinkedIn"
+                    className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
+                  />
+                  <a
+                    href={personalDetails.linkedin} target="_blank" rel="noopener noreferrer"
+                    className="hover:text-white transition-colors" style={{ color: "inherit" }}
+                  >
+                    {personalDetails.linkedin}
+                  </a>
+                </div>
+              )}
+              {personalDetails.github && (
+                <div className="flex items-center break-all">
+                  <img
+                    src="assets/images/github.png" alt="GitHub"
+                    className="w-4 h-4 mr-3 flex-shrink-0 modern-creative-contact-icon"
+                  />
+                  <a
+                    href={personalDetails.github} target="_blank" rel="noopener noreferrer"
+                    className="hover:text-white transition-colors" style={{ color: "inherit" }}
+                  >
+                    {personalDetails.github}
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+          {education && education.length > 0 && (
+            <div>
+              <h3
+                className="text-sm font-bold uppercase tracking-widest border-b pb-2 mb-3"
+                style={{ borderColor: colors.border, color: colors.textSecondary }}
+              >
+                <span className="preview-clickable-header" onClick={() => handleSectionClick("Education")}>Education</span>
+              </h3>
+              <div className="space-y-4">
+                {education.map((item, idx) => (
+                  <div key={idx}>
+                    <h4 className="font-bold text-sm" style={{ color: colors.textPrimary }}>{item.degree}</h4>
+                    <p className="text-xs mb-1" style={{ color: colors.textPrimary }}>{item.institution}</p>
+                    <div className="flex justify-between text-xs" style={{ color: colors.textSecondary }}>
+                      <span>{item.year}</span>
+                      {item.grade && <span>{item.grade}</span>}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        {skills && skills.length > 0 && (
-          <div className="mb-6">
-            <h3
-              className="text-sm font-bold uppercase tracking-widest border-b pb-2 mb-3"
-              style={{ borderColor: colors.border, color: colors.textSecondary }}
-            >
-              <span className="preview-clickable-header" onClick={() => handleSectionClick("Skills")}>Skills</span>
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {skills.map((item, keyIdx) => item.skills.split(",").map((sk, skIdx) => sk.trim() && (
-                <span
-                  key={`${keyIdx}-${skIdx}`}
-                  className="inline-flex items-center justify-center px-2 py-1 text-xs rounded-md leading-none h-6 modern-creative-skill-tag"
-                  style={{ backgroundColor: colors.tagBg, color: colors.textPrimary }}
-                >
-                  {sk.trim()}
-                </span>
-              )))}
+          )}
+          {skills && skills.length > 0 && (
+            <div>
+              <h3
+                className="text-sm font-bold uppercase tracking-widest border-b pb-2 mb-3"
+                style={{ borderColor: colors.border, color: colors.textSecondary }}
+              >
+                <span className="preview-clickable-header" onClick={() => handleSectionClick("Skills")}>Skills</span>
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {skills.map((item, keyIdx) => item.skills.split(",").map((sk, skIdx) => sk.trim() && (
+                  <span
+                    key={`${keyIdx}-${skIdx}`}
+                    className="inline-flex items-center justify-center px-2 py-1 text-xs rounded-md leading-none h-6 modern-creative-skill-tag"
+                    style={{ backgroundColor: colors.tagBg, color: colors.textPrimary }}
+                  >
+                    {sk.trim()}
+                  </span>
+                )))}
+              </div>
             </div>
-          </div>
-        )}
-        {languages && languages.length > 0 && (
-          <div className="mb-6">
-            <h3
-              className="text-sm font-bold uppercase tracking-widest border-b pb-2 mb-3"
-              style={{ borderColor: colors.border, color: colors.textSecondary }}
-            >
-              <span className="preview-clickable-header" onClick={() => handleSectionClick("Languages")}>Languages</span>
-            </h3>
-            <div className="space-y-2">
-              {languages.map((item, idx) => (
-                <div key={idx} className="flex justify-between text-sm">
-                  <span style={{ color: colors.textPrimary }}>{item.language}</span>
-                  <span className="text-xs" style={{ color: colors.textSecondary }}>{item.proficiency}</span>
-                </div>
-              ))}
+          )}
+          {languages && languages.length > 0 && (
+            <div>
+              <h3
+                className="text-sm font-bold uppercase tracking-widest border-b pb-2 mb-3"
+                style={{ borderColor: colors.border, color: colors.textSecondary }}
+              >
+                <span className="preview-clickable-header" onClick={() => handleSectionClick("Languages")}>Languages</span>
+              </h3>
+              <div className="space-y-2">
+                {languages.map((item, idx) => (
+                  <div key={idx} className="flex justify-between text-sm">
+                    <span style={{ color: colors.textPrimary }}>{item.language}</span>
+                    <span className="text-xs" style={{ color: colors.textSecondary }}>{item.proficiency}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Right main column (65%) */}
-      <div className="w-[65%] px-6 pb-6 flex flex-col bg-white modern-creative-right-column pt-10">
-        <div className="mb-6">
-          <h1 className="text-4xl font-black tracking-tight uppercase mb-2" style={{ color: themeColor }}>
+      <div className="w-[65%] px-7 pb-8 pt-8 flex flex-col min-h-full bg-white modern-creative-right-column">
+        <div className="mb-5 flex-shrink-0">
+          <h1 className="text-4xl font-black tracking-tight uppercase mb-1.5" style={{ color: themeColor }}>
             <span className="preview-clickable-header" onClick={() => handleSectionClick("Personal Details")}>{personalDetails.name}</span>
           </h1>
           <p className="text-xl text-slate-800 font-medium">{personalDetails.degree}</p>
         </div>
-        {summary && (
-          <div className="mb-5">
-            <div className="flex items-center mb-3">
-              <div className="w-1 h-8 mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor, position: "relative", top: "3px" }} />
-              <h2 className="text-lg font-bold uppercase text-slate-800">
-                <span className="preview-clickable-header" onClick={() => handleSectionClick("Professional Summary")}>Professional Summary</span>
-              </h2>
+
+        <div className="flex-1 flex flex-col justify-between gap-5">
+          {summary && (
+            <div>
+              <div className="flex items-center mb-2.5">
+                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                <h2 className="text-lg font-bold uppercase text-slate-800">
+                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Professional Summary")}>Professional Summary</span>
+                </h2>
+              </div>
+              <div className="text-sm text-slate-600 leading-relaxed" dangerouslySetInnerHTML={{ __html: formatBold(summary) }} />
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">{summary}</p>
-          </div>
-        )}
-        {internships && internships.length > 0 && (
-          <div className="mb-5">
-            <div className="flex items-center mb-3">
-              <div className="w-1 h-8 mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor, position: "relative", top: "3px" }} />
-              <h2 className="text-lg font-bold uppercase text-slate-800">
-                <span className="preview-clickable-header" onClick={() => handleSectionClick("Experience")}>Experience</span>
-              </h2>
-            </div>
-            <div className="space-y-5">
-              {internships.map((item, idx) => (
-                <div key={idx}>
-                  <div className="flex justify-between items-baseline mb-1">
-                    <h3 className="text-base font-bold" style={{ color: themeColor }}>{item.title}</h3>
-                    <span className="inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded leading-none h-6 modern-creative-date">{item.date}</span>
-                  </div>
-                  <div className="text-sm text-slate-600 leading-relaxed" dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {projects && projects.length > 0 && (
-          <div className="mb-5">
-            <div className="flex items-center mb-3">
-              <div className="w-1 h-8 mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor, position: "relative", top: "3px" }} />
-              <h2 className="text-lg font-bold uppercase text-slate-800">
-                <span className="preview-clickable-header" onClick={() => handleSectionClick("Projects")}>Projects</span>
-              </h2>
-            </div>
-            <div className="space-y-5">
-              {projects.map((item, idx) => (
-                <div key={idx}>
-                  <div className="flex justify-between items-baseline mb-1">
-                    <h3 className="text-base font-bold" style={{ color: themeColor }}>{item.name}</h3>
-                    <span className="inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded leading-none h-6 modern-creative-date">{item.date}</span>
-                  </div>
-                  <div className="text-sm text-slate-600 leading-relaxed">
-                    {item.description.includes("\n") ? (
-                      <div className="space-y-1">
-                        {item.description.split("\n").filter(line => line.trim()).map((line, lineIdx) => (
-                          <div key={lineIdx} dangerouslySetInnerHTML={{ __html: formatBold(line) }} />
-                        ))}
+          )}
+          {internships && internships.length > 0 && (
+            <div>
+              <div className="flex items-center mb-2.5">
+                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                <h2 className="text-lg font-bold uppercase text-slate-800">
+                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Experience")}>Experience</span>
+                </h2>
+              </div>
+              <div className="space-y-4">
+                {internships.map((item, idx) => {
+                  const d = getItemDate(item);
+                  return (
+                    <div key={idx}>
+                      <div className="flex justify-between items-start gap-3 mb-1">
+                        <h3
+                          className="text-base font-bold min-w-0 flex-1 leading-snug"
+                          style={{ color: themeColor }}
+                          dangerouslySetInnerHTML={{ __html: formatBold(item.title) }}
+                        />
+                        {d && (
+                          <span className="inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded leading-normal flex-shrink-0 whitespace-nowrap modern-creative-date">
+                            {d}
+                          </span>
+                        )}
                       </div>
-                    ) : (
-                      <div dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />
-                    )}
+                      {renderDescription(item.description)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {projects && projects.length > 0 && (
+            <div>
+              <div className="flex items-center mb-2.5">
+                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                <h2 className="text-lg font-bold uppercase text-slate-800">
+                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Projects")}>Projects</span>
+                </h2>
+              </div>
+              <div className="space-y-4">
+                {projects.map((item, idx) => {
+                  const d = getItemDate(item);
+                  return (
+                    <div key={idx}>
+                      <div className="flex justify-between items-start gap-3 mb-1">
+                        <h3
+                          className="text-base font-bold min-w-0 flex-1 leading-snug"
+                          style={{ color: themeColor }}
+                          dangerouslySetInnerHTML={{ __html: formatBold(item.name) }}
+                        />
+                        {d && (
+                          <span className="inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded leading-normal flex-shrink-0 whitespace-nowrap modern-creative-date">
+                            {d}
+                          </span>
+                        )}
+                      </div>
+                      {renderDescription(item.description)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {positions && positions.length > 0 && (
+            <div>
+              <div className="flex items-center mb-2.5">
+                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                <h2 className="text-lg font-bold uppercase text-slate-800">
+                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Positions of Responsibility")}>Positions of Responsibility</span>
+                </h2>
+              </div>
+              <div className="space-y-4">
+                {positions.map((item, idx) => {
+                  const d = getItemDate(item);
+                  return (
+                    <div key={idx}>
+                      <div className="flex justify-between items-start gap-3 mb-1">
+                        <h3
+                          className="text-base font-bold min-w-0 flex-1 leading-snug"
+                          style={{ color: themeColor }}
+                          dangerouslySetInnerHTML={{ __html: formatBold(item.title) }}
+                        />
+                        {d && (
+                          <span className="inline-flex items-center justify-center text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded leading-normal flex-shrink-0 whitespace-nowrap modern-creative-date">
+                            {d}
+                          </span>
+                        )}
+                      </div>
+                      {renderDescription(item.description)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {achievements && achievements.length > 0 && (
+            <div>
+              <div className="flex items-center mb-2.5">
+                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                <h2 className="text-lg font-bold uppercase text-slate-800">
+                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Achievements")}>Achievements</span>
+                </h2>
+              </div>
+              <div className="space-y-2 text-sm text-slate-600">
+                {achievements.map((item, idx) => (
+                  <div key={idx} className="flex items-start gap-2">
+                    <span className="text-slate-400 select-none mt-1 leading-none text-xs flex-shrink-0">•</span>
+                    <div className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-        {achievements && achievements.length > 0 && (
-          <div className="mb-5">
-            <div className="flex items-center mb-3">
-              <div className="w-1 h-8 mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor, position: "relative", top: "3px" }} />
-              <h2 className="text-lg font-bold uppercase text-slate-800">
-                <span className="preview-clickable-header" onClick={() => handleSectionClick("Achievements")}>Achievements</span>
-              </h2>
+          )}
+          {activities && activities.some(item => (item.description || "").trim() !== "") && (
+            <div>
+              <div className="flex items-center mb-2.5">
+                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                <h2 className="text-lg font-bold uppercase text-slate-800">
+                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Activities")}>Activities</span>
+                </h2>
+              </div>
+              <div className="space-y-3">
+                {activities.map((item, idx) => (item.description || "").trim() !== "" && (
+                  <div key={idx}>
+                    <h3
+                      className="text-sm font-bold text-slate-700 mb-1"
+                      dangerouslySetInnerHTML={{ __html: formatBold(item.title) }}
+                    />
+                    {renderDescription(item.description)}
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="space-y-2 text-sm text-slate-600">
-              {achievements.map((item, idx) => <div key={idx} dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />)}
-            </div>
-          </div>
-        )}
-        {activities && activities.some(item => item.description.trim() !== "") && (
-          <div className="mb-5">
-            <div className="flex items-center mb-3">
-              <div className="w-1 h-8 mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor, position: "relative", top: "3px" }} />
-              <h2 className="text-lg font-bold uppercase text-slate-800">
-                <span className="preview-clickable-header" onClick={() => handleSectionClick("Activities")}>Activities</span>
-              </h2>
-            </div>
-            <div className="space-y-3">
-              {activities.map((item, idx) => item.description.trim() !== "" && (
-                <div key={idx}>
-                  <h3 className="text-sm font-bold text-slate-700 mb-1">{item.title}</h3>
-                  <div className="text-sm text-slate-600" dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
@@ -774,30 +912,114 @@ export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, 
 
 ModernCreativeResumeLayout.displayName = "ModernCreativeResumeLayout";
 
-export const ModernCreativePreview = forwardRef(({ resumeData, themeColor, onPhotoUploadClick, isDownloading, dateItalics }, ref) => {
+export const ModernCreativePreview = forwardRef(({ resumeData, themeColor, onPhotoUploadClick, isDownloading, dateItalics, paperLayout = PAPER_LAYOUTS.a4 }, ref) => {
   const pagesContainerRef = useRef(null);
+  const layoutContainerRef = useRef(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const [overflowPx, setOverflowPx] = useState(0);
+
+  const activeLayout = paperLayout || PAPER_LAYOUTS.a4;
+
+  useEffect(() => {
+    const el = layoutContainerRef.current;
+    if (!el) return;
+
+    const checkOverflow = () => {
+      const targetHeightPx = activeLayout.heightPx || 1122;
+      const actualHeight = el.scrollHeight;
+      if (actualHeight > targetHeightPx + 6) {
+        setIsOverflowing(true);
+        setOverflowPx(actualHeight - targetHeightPx);
+      } else {
+        setIsOverflowing(false);
+        setOverflowPx(0);
+      }
+    };
+
+    checkOverflow();
+    const observer = new ResizeObserver(checkOverflow);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [resumeData, activeLayout]);
 
   useImperativeHandle(ref, () => ({
     getHtmlForPdf: () => pagesContainerRef.current
   }));
 
+  const hasPhoto = Boolean(resumeData?.personalDetails?.photo);
+
   return (
-    <div ref={pagesContainerRef} className="flex flex-col items-center gap-8">
-      <div className="relative">
-        <div className="resume-page-container bg-white shadow-lg w-[210mm] min-h-[297mm] flex overflow-hidden">
-          <ModernCreativeResumeLayout resumeData={resumeData} themeColor={themeColor} dateItalics={dateItalics} />
-        </div>
-        <button
-          onClick={onPhotoUploadClick}
-          className={`absolute left-[calc(17.5%-5rem)] h-40 w-40 rounded-full bg-black flex items-center justify-center text-white cursor-pointer group transition-opacity duration-300 ${isPlaceholderImage(resumeData.personalDetails.photo) ? "bg-opacity-50 opacity-100" : "bg-opacity-40 opacity-0 group-hover:opacity-100"
-            }`}
-          style={{ marginLeft: "0", top: isDownloading ? "26px" : "32px" }}
-          aria-label="Select new photo"
+    <div ref={pagesContainerRef} className="flex flex-col items-center gap-6">
+      {/* --- Bright Red Warning Banner when exceeding layout size --- */}
+      {isOverflowing && (
+        <div
+          className="w-full bg-red-600 text-white px-5 py-3.5 rounded-xl shadow-xl flex items-center justify-between gap-4 border-2 border-red-700 no-print animate-fade-in"
+          style={{ maxWidth: `${activeLayout.widthMm}mm` }}
         >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-        </button>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 bg-white/20 rounded-lg flex-shrink-0 animate-pulse">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <h4 className="text-sm font-black uppercase tracking-wide flex items-center gap-2">
+                <span>⚠️ Content Exceeds {activeLayout.name} Page Limit!</span>
+              </h4>
+              <p className="text-xs text-red-100 font-medium mt-0.5 leading-snug">
+                Your resume exceeds the <strong>{activeLayout.name} ({activeLayout.heightMm}mm)</strong> boundary by approximately <strong>{Math.round(overflowPx)}px</strong>. Extra content will be cut off when exporting to PDF!
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-black uppercase px-2.5 py-1 bg-black/30 rounded border border-white/20 whitespace-nowrap flex-shrink-0">
+            Page Overflow
+          </span>
+        </div>
+      )}
+
+      <div className="relative">
+        <div
+          ref={layoutContainerRef}
+          className="resume-page-container bg-white shadow-lg flex overflow-hidden relative"
+          style={{
+            width: `${activeLayout.widthMm}mm`,
+            minHeight: `${activeLayout.heightMm}mm`
+          }}
+        >
+          <ModernCreativeResumeLayout
+            resumeData={resumeData}
+            themeColor={themeColor}
+            dateItalics={dateItalics}
+            paperLayout={activeLayout}
+          />
+
+          {/* --- Visual Cut-off Line Indicator --- */}
+          {isOverflowing && (
+            <div
+              className="absolute left-0 right-0 border-b-2 border-dashed border-red-500 z-30 pointer-events-none no-print flex items-center justify-end pr-4"
+              style={{ top: `${activeLayout.heightMm}mm` }}
+            >
+              <span className="bg-red-600 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow -translate-y-1/2">
+                ✂️ {activeLayout.name} Cut-Off Line
+              </span>
+            </div>
+          )}
+        </div>
+
+        {hasPhoto && (
+          <button
+            onClick={onPhotoUploadClick}
+            className={`absolute left-[calc(17.5%-4.5rem)] h-36 w-36 rounded-full bg-black flex items-center justify-center text-white cursor-pointer group transition-opacity duration-300 no-print ${
+              isPlaceholderImage(resumeData.personalDetails.photo) ? "bg-opacity-50 opacity-100" : "bg-opacity-40 opacity-0 group-hover:opacity-100"
+            }`}
+            style={{ marginLeft: "0", top: isDownloading ? "24px" : "32px" }}
+            aria-label="Select new photo"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );

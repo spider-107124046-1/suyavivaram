@@ -20,19 +20,22 @@
 export function formatInline(text) {
   if (!text) return '';
   return text
-    .replace(/<b>/g, '<strong>')
-    .replace(/<\/b>/g, '</strong>')
-    .replace(/<i>/g, '<em>')
-    .replace(/<\/i>/g, '</em>')
-    .replace(/<u>/g, '<u>')
-    .replace(/<\/u>/g, '</u>')
-    .replace(/<s>/g, '<s>')
-    .replace(/<\/s>/g, '</s>')
-    // Hyperlinks — open in new tab, safe rel
+    .replace(/<b>/gi, '<strong>')
+    .replace(/<\/b>/gi, '</strong>')
+    .replace(/<i>/gi, '<em>')
+    .replace(/<\/i>/gi, '</em>')
+    .replace(/<u>/gi, '<u>')
+    .replace(/<\/u>/gi, '</u>')
+    .replace(/<s>/gi, '<s>')
+    .replace(/<\/s>/gi, '</s>')
+    // Hyperlinks — open in new tab, safe rel, supporting single/double quotes and extra attributes
     .replace(
-      /<a\s+href="([^"]*)">([\s\S]*?)<\/a>/g,
-      (_, href, content) =>
-        `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${content}</a>`
+      /<a\b([^>]*)>([\s\S]*?)<\/a>/gi,
+      (match, attrs, content) => {
+        const hrefMatch = attrs.match(/href=(["'])(.*?)\1/i) || attrs.match(/href=([^\s>]+)/i);
+        const href = hrefMatch ? (hrefMatch[2] || hrefMatch[1]) : '#';
+        return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">${content}</a>`;
+      }
     )
     .replace(/\n/g, '<br />');
 }

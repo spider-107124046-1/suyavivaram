@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save, Printer, Download, Copy, Check } from 'lucide-react';
+import { Home, Save, Printer, Download, Copy, Check } from 'lucide-react';
 import { usePWA } from '../components/PWAContext';
 import {
   OnCampusEditor,
@@ -19,7 +19,8 @@ import {
   DEFAULT_RESUME_DATA,
   MODERN_CREATIVE_SAMPLE_DATA,
   CORPORATE_MINIMAL_SAMPLE_DATA,
-  THEME_COLOR_OPTIONS
+  THEME_COLOR_OPTIONS,
+  PAPER_LAYOUTS
 } from '../utils/constants';
 import {
   isPlaceholderImage
@@ -31,7 +32,9 @@ const ActionButton = ({
   label,
   children,
   disabled,
-  showTooltipOnHover = false
+  showTooltipOnHover = false,
+  style,
+  ...rest
 }) => {
   const [showTooltip, setShowTooltip] = useState(false);
   const timerRef = useRef(null);
@@ -105,7 +108,9 @@ const ActionButton = ({
       onTouchMove={endPress}
       onTouchCancel={endPress}
       disabled={disabled}
+      style={style}
       className={`relative ${className}`}
+      {...rest}
     >
       {children}
       {showTooltip && (
@@ -184,6 +189,17 @@ const BuilderPage = () => {
     const saved = localStorage.getItem(`suyavivaram_dateItalics_${selectedTemplate}`);
     return saved === null ? true : saved === 'true';
   });
+
+  const [selectedPaperLayout, setSelectedPaperLayout] = useState(() => {
+    const saved = localStorage.getItem(`suyavivaram_paperLayout_${selectedTemplate}`);
+    return (saved && PAPER_LAYOUTS[saved]) ? saved : 'a4';
+  });
+
+  useEffect(() => {
+    if (selectedTemplate === "modern-creative") {
+      localStorage.setItem(`suyavivaram_paperLayout_${selectedTemplate}`, selectedPaperLayout);
+    }
+  }, [selectedPaperLayout, selectedTemplate]);
   const [overflowingSections, setOverflowingSections] = useState([]);
 
   const handleOverflowSectionsChange = useCallback((sections) => {
@@ -492,6 +508,28 @@ const BuilderPage = () => {
 
       document.body.appendChild(printRoot);
 
+      // Inject dynamic page sizing if Modern Creative layout has a selected paper size
+      if (selectedTemplate === "modern-creative") {
+        const currentLayout = PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4;
+        const printStyle = document.createElement("style");
+        printStyle.id = "dynamic-print-page-style";
+        printStyle.textContent = `
+          @page {
+            size: ${currentLayout.cssSize} !important;
+            margin: 0 !important;
+          }
+          #print-only-root {
+            width: ${currentLayout.widthMm}mm !important;
+          }
+          #print-only-root .resume-page-container {
+            width: ${currentLayout.widthMm}mm !important;
+            height: ${currentLayout.heightMm}mm !important;
+            max-height: ${currentLayout.heightMm}mm !important;
+          }
+        `;
+        printRoot.appendChild(printStyle);
+      }
+
       // Wait for all images (photos, logos) in the print root to load
       const images = Array.from(printRoot.querySelectorAll('img'));
       const imagePromises = images.map(img => {
@@ -561,7 +599,16 @@ const BuilderPage = () => {
       (/Linux/i.test(navigator.platform) && navigator.maxTouchPoints > 1);
 
     if (isAndroid) {
-      setShowAndroidPrompt(true);
+      if (selectedTemplate === "modern-creative" && selectedPaperLayout === "letter") {
+        // Android print service defaults to Letter, so proceed as is without prompt
+        if (pages.length > 2) {
+          setShowPageCountPrompt(true);
+        } else {
+          triggerPrint();
+        }
+      } else {
+        setShowAndroidPrompt(true);
+      }
     } else if (pages.length > 2) {
       setShowPageCountPrompt(true);
     } else {
@@ -676,8 +723,8 @@ const BuilderPage = () => {
     }
   };
 
-  const handleBack = () => {
-    navigate('/templates');
+  const handleHome = () => {
+    navigate('/');
   };
 
   return (
@@ -764,12 +811,12 @@ const BuilderPage = () => {
           {/* --- Action toolbar --- */}
           <div className="mb-4 bg-white p-1 sm:p-2 rounded-md sm:rounded-lg shadow-md flex items-center gap-2 sticky top-0 z-10">
             <ActionButton
-              onClick={handleBack}
-              label="Back"
+              onClick={handleHome}
+              label="Home"
               className="h-7 sm:h-8 px-2 sm:px-3 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm flex items-center justify-center gap-1.5 mr-2"
             >
-              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Back</span>
+              <Home className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Home</span>
             </ActionButton>
             <div className="h-8 w-px bg-gray-200 mx-2" />
             <ActionButton
@@ -802,31 +849,50 @@ const BuilderPage = () => {
               aria-label="Zoom percentage"
             />
 
-            {/* --- Color picker for Modern layout only --- */}
+            {/* --- Color picker and Paper Layout selector for Modern Creative only --- */}
             {selectedTemplate === "modern-creative" && (
-              <div className="relative ml-2">
-                <ActionButton
-                  onClick={() => setShowColorPicker(!showColorPicker)}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm focus:outline-none ring-1 ring-gray-300 transition-transform hover:scale-105"
-                  style={{ backgroundColor: themeColor }}
-                  label="Change Theme Color"
-                  showTooltipOnHover={true}
-                />
-                {showColorPicker && (
-                  <Fragment>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowColorPicker(false)} />
-                    <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-white p-3 rounded-xl shadow-xl border border-gray-100 flex gap-2 z-20 animate-fade-in">
-                      {THEME_COLOR_OPTIONS.map(opt => (
-                        <button
-                          key={opt.name}
-                          onClick={() => { setThemeColor(opt.hex); setShowColorPicker(false); }}
-                          className="w-8 h-8 rounded-full hover:scale-110 transition-transform ring-1 ring-gray-200 border-2 border-white shadow-sm"
-                          style={{ backgroundColor: opt.hex }} title={opt.name}
-                        />
-                      ))}
-                    </div>
-                  </Fragment>
-                )}
+              <div className="flex items-center gap-2 ml-2">
+                <div className="relative">
+                  <ActionButton
+                    onClick={() => setShowColorPicker(!showColorPicker)}
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-white shadow-sm focus:outline-none ring-1 ring-gray-300 transition-transform hover:scale-105"
+                    style={{ backgroundColor: themeColor }}
+                    label="Change Theme Color"
+                    showTooltipOnHover={true}
+                  />
+                  {showColorPicker && (
+                    <Fragment>
+                      <div className="fixed inset-0 z-10" onClick={() => setShowColorPicker(false)} />
+                      <div className="absolute top-full mt-3 left-1/2 -translate-x-1/2 bg-white p-3 rounded-xl shadow-xl border border-gray-100 flex gap-2 z-20 animate-fade-in">
+                        {THEME_COLOR_OPTIONS.map(opt => (
+                          <button
+                            key={opt.name}
+                            onClick={() => { setThemeColor(opt.hex); setShowColorPicker(false); }}
+                            className="w-8 h-8 rounded-full hover:scale-110 transition-transform ring-1 ring-gray-200 border-2 border-white shadow-sm"
+                            style={{ backgroundColor: opt.hex }} title={opt.name}
+                          />
+                        ))}
+                      </div>
+                    </Fragment>
+                  )}
+                </div>
+
+                <div className="flex items-center">
+                  <select
+                    id="paper-layout-select"
+                    value={selectedPaperLayout}
+                    onChange={(e) => setSelectedPaperLayout(e.target.value)}
+                    className="h-7 sm:h-8 px-2 bg-white text-gray-700 rounded border border-gray-300 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-blue-500 shadow-sm cursor-pointer"
+                    title="Select Paper Layout / Page Size"
+                    aria-label="Select paper layout"
+                  >
+                    {Object.values(PAPER_LAYOUTS).map((layout) => (
+                      <option key={layout.id} value={layout.id}>
+                        {layout.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )}
 
@@ -896,6 +962,7 @@ const BuilderPage = () => {
                 onPhotoUploadClick={triggerPhotoUpload}
                 isDownloading={isDownloading}
                 dateItalics={dateItalics}
+                paperLayout={PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4}
               />
             ) : (
               <CorporateMinimalPreview
@@ -1025,9 +1092,27 @@ const BuilderPage = () => {
       {showAndroidPrompt && createPortal(
         <div className="fixed top-0 left-0 w-screen h-screen z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-100">
-            <h3 className="text-xl font-bold text-slate-900 mb-4 text-center">A4 Paper Size Settings</h3>
+            <h3 className="text-xl font-bold text-slate-900 mb-4 text-center">
+              {selectedTemplate === "modern-creative"
+                ? `${(PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4).name} Paper Size Settings`
+                : "A4 Paper Size Settings"}
+            </h3>
             <p className="text-slate-600 text-sm mb-6 leading-relaxed text-center">
-              Please ensure you change the paper size from <strong>"Letter"</strong> to <strong>"ISO A4"</strong> in the Android print service layout settings as per T&P instructions.
+              {selectedTemplate === "modern-creative" ? (
+                (PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4).id === "letter" ? (
+                  <>
+                    Android print service defaults to <strong>"Letter"</strong>. Please confirm the paper size is set to <strong>"Letter"</strong> in the Android print settings.
+                  </>
+                ) : (
+                  <>
+                    Please ensure you change the paper size from <strong>"Letter"</strong> to <strong>"{(PAPER_LAYOUTS[selectedPaperLayout] || PAPER_LAYOUTS.a4).androidLabel}"</strong> in the Android print service layout settings.
+                  </>
+                )
+              ) : (
+                <>
+                  Please ensure you change the paper size from <strong>"Letter"</strong> to <strong>"ISO A4"</strong> in the Android print service layout settings as per T&P instructions.
+                </>
+              )}
             </p>
             <div className="flex gap-3">
               <button

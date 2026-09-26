@@ -1,5 +1,52 @@
 export const PAGE_HEIGHT_PX = 1122;
 
+export const PAPER_LAYOUTS = {
+  a4: {
+    id: "a4",
+    name: "A4",
+    widthMm: 210,
+    heightMm: 297,
+    widthPx: 794,
+    heightPx: 1122,
+    cssSize: "A4 portrait",
+    androidLabel: "ISO A4",
+    description: "International Standard (210 × 297 mm)"
+  },
+  letter: {
+    id: "letter",
+    name: "US Letter",
+    widthMm: 215.9,
+    heightMm: 279.4,
+    widthPx: 816,
+    heightPx: 1056,
+    cssSize: "letter portrait",
+    androidLabel: "Letter",
+    description: "US & Canada Standard (8.5 × 11 in)"
+  },
+  legal: {
+    id: "legal",
+    name: "US Legal",
+    widthMm: 215.9,
+    heightMm: 355.6,
+    widthPx: 816,
+    heightPx: 1344,
+    cssSize: "legal portrait",
+    androidLabel: "Legal",
+    description: "US Extended / Single-Sheet CV (8.5 × 14 in)"
+  },
+  foolscap: {
+    id: "foolscap",
+    name: "Foolscap",
+    widthMm: 215.9,
+    heightMm: 330.2,
+    widthPx: 816,
+    heightPx: 1248,
+    cssSize: "8.5in 13in portrait",
+    androidLabel: "Foolscap",
+    description: "Commonwealth / Traditional (8.5 × 13 in)"
+  }
+};
+
 export const THEME_COLOR_OPTIONS = [
   { name: "Rich Cerulean", hex: "#2274a5" },
   { name: "Blaze Orange", hex: "#f75c03" },
