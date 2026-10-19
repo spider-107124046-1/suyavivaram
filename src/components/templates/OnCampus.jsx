@@ -397,32 +397,29 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
             />
           </div>
         )}
-        <ReorderControl
-          itemsCount={resumeData.achievements.length}
-          onReorder={(order) => handleReorderListItems("achievements", order)}
-          theme="blue"
+        <OnCampusTextArea
+          label="Achievements"
+          name="achievements"
+          value={
+            typeof resumeData.achievements === "string"
+              ? resumeData.achievements
+              : Array.isArray(resumeData.achievements)
+                ? resumeData.achievements
+                    .map(item => (typeof item === "string" ? item : item?.description || ""))
+                    .filter(Boolean)
+                    .map(desc => (desc.startsWith("- ") || desc.startsWith("* ") || desc.startsWith("• ") ? desc : `- ${desc}`))
+                    .join("\n")
+                : ""
+          }
+          onChange={(e) => {
+            const { value } = e.target;
+            setResumeData(prev => ({
+              ...prev,
+              achievements: value
+            }));
+          }}
+          rows={6}
         />
-        {resumeData.achievements.map((item, idx) => (
-          <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
-            <h3 className="text-sm font-semibold text-gray-800 mb-3">Achievement #{idx + 1}</h3>
-            <OnCampusTextArea label="Description" name="description" value={item.description} onChange={e => handleListItemChange("achievements", item.id, e)} />
-
-            <div className="flex justify-end">
-              <button
-                onClick={() => handleRemoveListItem("achievements", item.id)}
-                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-xs font-semibold shadow-sm transition-colors"
-              >
-                Remove Achievement
-              </button>
-            </div>
-          </div>
-        ))}
-        <button
-          onClick={() => handleAddListItem("achievements", { id: generateUniqueId(), description: "" })}
-          className="mt-4 w-full py-2 border-2 border-dashed border-blue-200 text-blue-600 rounded-lg hover:bg-blue-50 hover:border-blue-300 transition-colors font-semibold text-sm"
-        >
-          + Add Achievement
-        </button>
       </OnCampusAccordion>
 
       {/* --- Internship Experience accordion --- */}
@@ -1159,6 +1156,32 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
     }
   };
 
+  const renderParsedAchievements = (achievementsData) => {
+    if (!achievementsData) return null;
+    let lines = [];
+    if (typeof achievementsData === "string") {
+      lines = achievementsData.split("\n").map(l => l.trim()).filter(Boolean);
+    } else if (Array.isArray(achievementsData)) {
+      lines = achievementsData
+        .map(item => (typeof item === "string" ? item : item?.description || ""))
+        .map(l => l.trim())
+        .filter(Boolean);
+    }
+    if (lines.length === 0) return null;
+
+    return (
+      <ul className="custom-bullet-list technical-skills-list space-y-1 text-[15px]">
+        {lines.map((line, idx) => {
+          const match = line.match(/^[-*•]\s+(.*)/);
+          const cleanText = match ? match[1] : line;
+          return (
+            <li key={idx} dangerouslySetInnerHTML={{ __html: formatBold(cleanText) }} />
+          );
+        })}
+      </ul>
+    );
+  };
+
   return (
     <div
       ref={ref}
@@ -1204,13 +1227,15 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
             </div>
           </ResumeSection>
         )}
-        {achievements && achievements.length > 0 && (
-          <ResumeSection title="Academic Achievements" splittable={true} sectionKey="achievements">
-            <ul className="custom-bullet-list technical-skills-list space-y-1 text-[15px]">
-              {achievements.map(item => <li key={item.id} dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />)}
-            </ul>
-          </ResumeSection>
-        )}
+        {(() => {
+          const parsed = renderParsedAchievements(achievements);
+          if (!parsed) return null;
+          return (
+            <ResumeSection title="Academic Achievements" splittable={true} sectionKey="achievements">
+              {parsed}
+            </ResumeSection>
+          );
+        })()}
         {internships && internships.length > 0 && (
           <ResumeSection title="Internship Experience" splittable={true} sectionKey="internships">
             <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
@@ -1512,7 +1537,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
     const calculateLayout = () => {
       if (!active) return;
       if (!rawLayoutRef.current) return;
-      
+
       const scratchDiv = document.createElement("div");
       // Copy exact classes and style properties from the layout wrapper
       scratchDiv.className = rawLayoutRef.current.className;

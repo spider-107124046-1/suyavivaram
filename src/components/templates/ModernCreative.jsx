@@ -415,32 +415,50 @@ export const ModernCreativeEditor = ({ resumeData, setResumeData, photoFileInput
           </svg>
         }
       >
-        <ReorderControl
-          itemsCount={resumeData.achievements.length}
-          onReorder={(order) => handleReorderListItems("achievements", order)}
-          theme="purple"
-        />
-        {resumeData.achievements.map((item, idx) => (
-          <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
-            <h3 className="text-sm font-semibold text-gray-800 mb-3">Achievement #{idx + 1}</h3>
-            <ModernTextArea label="Description" name="description" value={item.description} onChange={e => handleListItemChange("achievements", item.id, e)} />
+        {Array.isArray(resumeData.achievements) ? (
+          <>
+            <ReorderControl
+              itemsCount={resumeData.achievements.length}
+              onReorder={(order) => handleReorderListItems("achievements", order)}
+              theme="purple"
+            />
+            {resumeData.achievements.map((item, idx) => (
+              <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
+                <h3 className="text-sm font-semibold text-gray-800 mb-3">Achievement #{idx + 1}</h3>
+                <ModernTextArea label="Description" name="description" value={item.description} onChange={e => handleListItemChange("achievements", item.id, e)} />
 
-            <div className="flex justify-end">
-              <button
-                onClick={() => handleRemoveListItem("achievements", item.id)}
-                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-xs font-semibold"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
-        <button
-          onClick={() => handleAddListItem("achievements", { id: generateUniqueId(), description: "" })}
-          className="mt-4 w-full py-2 border-2 border-dashed border-purple-200 text-purple-600 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors font-semibold text-sm"
-        >
-          + Add Achievement
-        </button>
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => handleRemoveListItem("achievements", item.id)}
+                    className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-xs font-semibold"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={() => handleAddListItem("achievements", { id: generateUniqueId(), description: "" })}
+              className="mt-4 w-full py-2 border-2 border-dashed border-purple-200 text-purple-600 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-colors font-semibold text-sm"
+            >
+              + Add Achievement
+            </button>
+          </>
+        ) : (
+          <ModernTextArea
+            label="Achievements"
+            name="achievements"
+            value={resumeData.achievements || ""}
+            onChange={(e) => {
+              const { value } = e.target;
+              setResumeData(prev => ({
+                ...prev,
+                achievements: value
+              }));
+            }}
+            rows={5}
+          />
+        )}
       </ModernAccordion>
 
       {/* --- Activities --- */}
@@ -865,24 +883,38 @@ export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, 
               </div>
             </div>
           )}
-          {achievements && achievements.length > 0 && (
-            <div>
-              <div className="flex items-center mb-2.5">
-                <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
-                <h2 className="text-lg font-bold uppercase text-slate-800">
-                  <span className="preview-clickable-header" onClick={() => handleSectionClick("Achievements")}>Achievements</span>
-                </h2>
+          {(() => {
+            const raw = achievements;
+            let list = [];
+            if (Array.isArray(raw)) {
+              list = raw.map(i => typeof i === "string" ? i : i?.description || "").filter(Boolean);
+            } else if (typeof raw === "string") {
+              list = raw.split("\n").map(l => l.trim()).filter(Boolean);
+            }
+            if (list.length === 0) return null;
+            return (
+              <div>
+                <div className="flex items-center mb-2.5">
+                  <div className="w-1.5 self-stretch my-0.5 rounded-full mr-3 flex-shrink-0 modern-creative-section-border" style={{ backgroundColor: themeColor }} />
+                  <h2 className="text-lg font-bold uppercase text-slate-800">
+                    <span className="preview-clickable-header" onClick={() => handleSectionClick("Achievements")}>Achievements</span>
+                  </h2>
+                </div>
+                <div className="space-y-2 text-sm text-slate-600">
+                  {list.map((item, idx) => {
+                    const match = item.match(/^[-*•]\s+(.*)/);
+                    const cleanText = match ? match[1] : item;
+                    return (
+                      <div key={idx} className="flex items-start gap-2">
+                        <span className="text-slate-400 select-none mt-1 leading-none text-xs flex-shrink-0">•</span>
+                        <div className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: formatBold(cleanText) }} />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="space-y-2 text-sm text-slate-600">
-                {achievements.map((item, idx) => (
-                  <div key={idx} className="flex items-start gap-2">
-                    <span className="text-slate-400 select-none mt-1 leading-none text-xs flex-shrink-0">•</span>
-                    <div className="flex-1 min-w-0" dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })()}
           {activities && activities.some(item => (item.description || "").trim() !== "") && (
             <div>
               <div className="flex items-center mb-2.5">

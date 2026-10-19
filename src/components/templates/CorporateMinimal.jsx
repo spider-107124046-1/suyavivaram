@@ -272,32 +272,50 @@ export const CorporateMinimalEditor = ({ resumeData, setResumeData }) => {
           </svg>
         }
       >
-        <ReorderControl
-          itemsCount={resumeData.achievements.length}
-          onReorder={(order) => handleReorderListItems("achievements", order)}
-          theme="emerald"
-        />
-        {resumeData.achievements.map((item, idx) => (
-          <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
-            <h3 className="text-sm font-semibold text-gray-800 mb-3">Achievement #{idx + 1}</h3>
-            <CorporateTextArea label="Description" name="description" value={item.description} onChange={e => handleListItemChange("achievements", item.id, e)} />
+        {Array.isArray(resumeData.achievements) ? (
+          <>
+            <ReorderControl
+              itemsCount={resumeData.achievements.length}
+              onReorder={(order) => handleReorderListItems("achievements", order)}
+              theme="emerald"
+            />
+            {resumeData.achievements.map((item, idx) => (
+              <div key={item.id} className="border-b border-gray-100 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0">
+                <h3 className="text-sm font-semibold text-gray-800 mb-3">Achievement #{idx + 1}</h3>
+                <CorporateTextArea label="Description" name="description" value={item.description} onChange={e => handleListItemChange("achievements", item.id, e)} />
 
-            <div className="flex justify-end">
-              <button
-                onClick={() => handleRemoveListItem("achievements", item.id)}
-                className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-xs font-semibold shadow-sm transition-colors"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
-        <button
-          onClick={() => handleAddListItem("achievements", { id: generateUniqueId(), description: "" })}
-          className="mt-4 w-full py-2 border-2 border-dashed border-emerald-200 text-emerald-600 rounded-lg hover:bg-emerald-50 hover:border-emerald-300 transition-colors font-semibold text-sm"
-        >
-          + Add Achievement
-        </button>
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => handleRemoveListItem("achievements", item.id)}
+                    className="px-3 py-1.5 bg-red-500 text-white rounded-md hover:bg-red-600 text-xs font-semibold shadow-sm transition-colors"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ))}
+            <button
+              onClick={() => handleAddListItem("achievements", { id: generateUniqueId(), description: "" })}
+              className="mt-4 w-full py-2 border-2 border-dashed border-emerald-200 text-emerald-600 rounded-lg hover:bg-emerald-50 hover:border-emerald-300 transition-colors font-semibold text-sm"
+            >
+              + Add Achievement
+            </button>
+          </>
+        ) : (
+          <CorporateTextArea
+            label="Achievements"
+            name="achievements"
+            value={resumeData.achievements || ""}
+            onChange={(e) => {
+              const { value } = e.target;
+              setResumeData(prev => ({
+                ...prev,
+                achievements: value
+              }));
+            }}
+            rows={5}
+          />
+        )}
       </CorporateAccordion>
 
       {/* --- Skills --- */}
@@ -565,18 +583,32 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
               </div>
             </section>
           )}
-          {achievements && achievements.length > 0 && (
-            <section>
-              <SectionHeader title="Achievements and Interests" />
-              <ul className="text-sm text-gray-700">
-                {achievements.map(item => (
-                  <CorporateMinimalBulletItem key={item.id}>
-                    <span dangerouslySetInnerHTML={{ __html: formatBold(item.description) }} />
-                  </CorporateMinimalBulletItem>
-                ))}
-              </ul>
-            </section>
-          )}
+          {(() => {
+            const raw = achievements;
+            let list = [];
+            if (Array.isArray(raw)) {
+              list = raw.map(i => typeof i === "string" ? i : i?.description || "").filter(Boolean);
+            } else if (typeof raw === "string") {
+              list = raw.split("\n").map(l => l.trim()).filter(Boolean);
+            }
+            if (list.length === 0) return null;
+            return (
+              <section>
+                <SectionHeader title="Achievements and Interests" />
+                <ul className="text-sm text-gray-700">
+                  {list.map((item, idx) => {
+                    const match = item.match(/^[-*•]\s+(.*)/);
+                    const cleanText = match ? match[1] : item;
+                    return (
+                      <CorporateMinimalBulletItem key={idx}>
+                        <span dangerouslySetInnerHTML={{ __html: formatBold(cleanText) }} />
+                      </CorporateMinimalBulletItem>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })()}
           {positions && positions.length > 0 && (
             <section>
               <SectionHeader title="Positions of Responsibility" />

@@ -94,11 +94,7 @@ export const DEFAULT_RESUME_DATA = {
     { id: "int1", title: "Research Internship at Indian Institute of Technology Guwahati", from: "Jun 2025", to: "Present", description: "Working as a research intern on the project Air to Water Generator. I simulated a model in Dymola to extract water from humid air with the purpose of satisfying water requirements in coastal regions." },
     { id: "int2", title: "Internship at AHODS Technologies Private Limited", from: "Jun 2025", to: "Aug 2025", description: "Collaborated with IIT Delhi on a project to enhance onboard hydrogen production for vehicles. Conducted a literature review on electrolysis methods to propose cost-effective solutions." }
   ],
-  achievements: [
-    { id: "ach1", description: "Secured <b>Rank 2</b> in Cyber Olympiad(IFCO) in the Zonal level conducted by International Olympiad Foundation in 2022." },
-    { id: "ach2", description: "Achieved <b>Top 5%</b> in the national competitive programming contest CodeSprint 2023." },
-    { id: "ach3", description: "<b>IBPC Meritorious Student Award</b> in 2021 and 2023." }
-  ],
+  achievements: "- Secured <b>Rank 2</b> in Cyber Olympiad(IFCO) in the Zonal level conducted by International Olympiad Foundation in 2022.\n- Achieved <b>Top 5%</b> in the national competitive programming contest CodeSprint 2023.\n- <b>IBPC Meritorious Student Award</b> in 2021 and 2023.",
   projects: [
     { id: "proj1", name: "Smart Inventory System", from: "January 2025", to: "March 2025", description: "Designed and deployed a comprehensive inventory management system using the MERN stack to streamline stock tracking for local businesses. Implemented real-time data visualization dashboards using Chart.js to analyze sales trends and predict future stock requirements with 95% accuracy." },
     { id: "proj2", name: "Weather App", from: "May 2025", to: "May 2025", description: "Developed a Weather App that displays the weather of 3 cities on the home page. It also displays the weather of any city searched for in the search box. It displays temperature, feels like temperature, humidity, and wind speed. The front end is made using HTML, CSS, and JavaScript. The API used to get weather data is Weather API by WeatherAPI.com." },
