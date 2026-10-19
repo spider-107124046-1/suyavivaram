@@ -617,8 +617,11 @@ export const ModernCreativeResumeLayout = forwardRef(({ resumeData, themeColor, 
       className="flex w-full text-black modern-creative-container"
       style={{
         fontFamily: "Lato, sans-serif",
-        width: `${activeLayout.widthMm}mm`,
-        minHeight: `${activeLayout.heightMm}mm`
+        width: `${activeLayout.widthPx}px`,
+        minWidth: `${activeLayout.widthPx}px`,
+        maxWidth: `${activeLayout.widthPx}px`,
+        minHeight: `${activeLayout.heightPx}px`,
+        boxSizing: "border-box"
       }}
     >
       {/* Sidebar column (35%) */}
@@ -986,7 +989,7 @@ export const ModernCreativePreview = forwardRef(({ resumeData, themeColor, onPho
       {isOverflowing && (
         <div
           className="w-full bg-red-600 text-white px-5 py-3.5 rounded-xl shadow-xl flex items-center justify-between gap-4 border-2 border-red-700 no-print animate-fade-in"
-          style={{ maxWidth: `${activeLayout.widthMm}mm` }}
+          style={{ maxWidth: `${activeLayout.widthPx}px` }}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 bg-white/20 rounded-lg flex-shrink-0 animate-pulse">
@@ -1014,8 +1017,11 @@ export const ModernCreativePreview = forwardRef(({ resumeData, themeColor, onPho
           ref={layoutContainerRef}
           className="resume-page-container bg-white shadow-lg flex overflow-hidden relative"
           style={{
-            width: `${activeLayout.widthMm}mm`,
-            minHeight: `${activeLayout.heightMm}mm`
+            width: `${activeLayout.widthPx}px`,
+            minWidth: `${activeLayout.widthPx}px`,
+            maxWidth: `${activeLayout.widthPx}px`,
+            minHeight: `${activeLayout.heightPx}px`,
+            boxSizing: "border-box"
           }}
         >
           <ModernCreativeResumeLayout
@@ -1029,7 +1035,7 @@ export const ModernCreativePreview = forwardRef(({ resumeData, themeColor, onPho
           {isOverflowing && (
             <div
               className="absolute left-0 right-0 border-b-2 border-dashed border-red-500 z-30 pointer-events-none no-print flex items-center justify-end pr-4"
-              style={{ top: `${activeLayout.heightMm}mm` }}
+              style={{ top: `${activeLayout.heightPx}px` }}
             >
               <span className="bg-red-600 text-white text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow -translate-y-1/2">
                 ✂️ {activeLayout.name} Cut-Off Line

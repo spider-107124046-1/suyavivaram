@@ -421,7 +421,7 @@ export const CorporateMinimalEditor = ({ resumeData, setResumeData }) => {
 };
 
 const CorporateMinimalBulletItem = ({ children }) => (
-  <li className="relative pl-5 mb-1 last:mb-0 before:content-[''] before:absolute before:left-0 before:top-[0.55em] before:w-1.5 before:h-1.5 before:bg-gray-600 before:rounded-full leading-relaxed corporate-minimal-list-item">
+  <li className="relative pl-[20px] mb-[4px] last:mb-0 before:content-[''] before:absolute before:left-0 before:top-[0.55em] before:w-[6px] before:h-[6px] before:bg-gray-600 before:rounded-full leading-relaxed corporate-minimal-list-item">
     {children}
   </li>
 );
@@ -468,11 +468,18 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
   return (
     <div
       ref={ref}
-      className="bg-white min-h-[297mm] w-full px-8 pt-5 pb-8 text-gray-800"
-      style={{ fontFamily: "Lato, sans-serif" }}
+      className="resume-page-container bg-white min-h-[1123px] w-[794px] px-[32px] pt-[20px] pb-[32px] text-gray-800"
+      style={{
+        fontFamily: "Lato, sans-serif",
+        width: "794px",
+        minWidth: "794px",
+        maxWidth: "794px",
+        minHeight: "1123px",
+        boxSizing: "border-box"
+      }}
     >
-      <header className="text-center mb-2">
-        <h1 className="text-4xl font-light text-gray-900 mb-3 tracking-wide">
+      <header className="text-center mb-[8px]">
+        <h1 className="text-4xl font-light text-gray-900 mb-[12px] tracking-wide">
           <span 
             className="preview-clickable-header" 
             onClick={() => window.dispatchEvent(new CustomEvent('open-resume-section', { detail: { title: 'Personal Details' } }))}
@@ -480,20 +487,20 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
             {personalDetails.name}
           </span>
         </h1>
-        <div className="text-sm text-gray-600 flex justify-center items-center gap-2 mt-1 font-medium">
+        <div className="text-sm text-gray-600 flex justify-center items-center gap-[8px] mt-[4px] font-medium">
           {personalDetails.email && <span>{personalDetails.email}</span>}
           {personalDetails.email && personalDetails.contact && <span className="text-gray-400">|</span>}
           {personalDetails.contact && <span>{personalDetails.contact}</span>}
         </div>
       </header>
-      <hr className="border-t border-gray-300 mb-5 -mx-8" />
-      <div className="flex flex-row gap-6">
+      <hr className="border-t border-gray-300 mb-[20px] -mx-[32px]" />
+      <div className="flex flex-row gap-[24px]">
         {/* Left Column */}
-        <div className="w-[35%] flex-shrink-0 flex flex-col gap-5">
+        <div className="w-[35%] flex-shrink-0 flex flex-col gap-[20px]">
           {education && education.length > 0 && (
             <section>
               <SectionHeader title="Education" />
-              <div className="space-y-4">
+              <div className="space-y-[16px]">
                 {education.map(item => (
                   <div key={item.id}>
                     <div className="font-bold text-base uppercase text-gray-900">{item.institution}</div>
@@ -508,7 +515,7 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
           {webLinks && webLinks.length > 0 && (
             <section>
               <SectionHeader title="Links" />
-              <div className="space-y-1 text-sm">
+              <div className="space-y-[4px] text-sm">
                 {webLinks.map(item => (
                   <div key={item.id}>
                     <span className="text-gray-600">{item.name}://</span>
@@ -522,10 +529,10 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
           {coursework && coursework.length > 0 && (
             <section>
               <SectionHeader title="Coursework" />
-              <div className="space-y-3">
+              <div className="space-y-[12px]">
                 {coursework.map(item => (
                   <div key={item.id}>
-                    <div className="font-bold text-sm uppercase mb-1 text-gray-800">{item.category}</div>
+                    <div className="font-bold text-sm uppercase mb-[4px] text-gray-800">{item.category}</div>
                     <div className="text-sm text-gray-700 leading-relaxed">
                       {item.subjects.split('\n').map((line, idx) => <div key={idx}>{line}</div>)}
                     </div>
@@ -537,10 +544,10 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
           {skills && skills.length > 0 && (
             <section>
               <SectionHeader title="Skills" />
-              <div className="space-y-3">
+              <div className="space-y-[12px]">
                 {skills.map(item => (
                   <div key={item.id}>
-                    <div className="font-bold text-sm uppercase mb-1 text-gray-800">{item.category}</div>
+                    <div className="font-bold text-sm uppercase mb-[4px] text-gray-800">{item.category}</div>
                     <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed" dangerouslySetInnerHTML={{ __html: formatBold(item.skills) }} />
                   </div>
                 ))}
@@ -550,14 +557,14 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
         </div>
 
         {/* Right Column */}
-        <div className="flex-grow flex flex-col gap-5">
+        <div className="flex-grow flex flex-col gap-[20px]">
           {internships && internships.length > 0 && (
             <section>
               <SectionHeader title="Internship Experience" />
-              <div className="space-y-4">
+              <div className="space-y-[16px]">
                 {internships.map(item => (
                   <div key={item.id}>
-                    <div className="flex justify-between items-baseline mb-1">
+                    <div className="flex justify-between items-baseline mb-[4px]">
                       <div className="font-bold text-base uppercase text-gray-900">{item.title}</div>
                       <div className={`text-sm text-gray-500 font-medium ${dateItalics ? 'italic' : ''}`}>{item.date}</div>
                     </div>
@@ -570,10 +577,10 @@ export const CorporateMinimalResumeLayout = forwardRef(({ resumeData, dateItalic
           {projects && projects.length > 0 && (
             <section>
               <SectionHeader title="Projects" />
-              <div className="space-y-4">
+              <div className="space-y-[16px]">
                 {projects.map(item => (
                   <div key={item.id}>
-                    <div className="flex justify-between items-baseline mb-1">
+                    <div className="flex justify-between items-baseline mb-[4px]">
                       <div className="font-bold text-base uppercase text-gray-900">{item.name}</div>
                       <div className={`text-sm text-gray-500 font-medium ${dateItalics ? 'italic' : ''}`}>{item.date}</div>
                     </div>
@@ -651,7 +658,16 @@ export const CorporateMinimalPreview = forwardRef(({ resumeData, dateItalics }, 
   return (
     <div ref={pagesContainerRef} className="flex flex-col items-center gap-8">
       <div className="relative">
-        <div className="resume-page-container bg-white shadow-lg w-[210mm] min-h-[297mm] flex overflow-hidden">
+        <div
+          className="resume-page-container bg-white shadow-lg w-[794px] min-h-[1123px] flex overflow-hidden"
+          style={{
+            width: "794px",
+            minWidth: "794px",
+            maxWidth: "794px",
+            minHeight: "1123px",
+            boxSizing: "border-box"
+          }}
+        >
           <CorporateMinimalResumeLayout resumeData={resumeData} dateItalics={dateItalics} />
         </div>
       </div>

@@ -861,14 +861,15 @@ const ResizableEduTable = ({ education, unlocked, colWidths, rowHeights, onTable
       startHeights = allRealTrs.map(tr => tr.getBoundingClientRect().height);
     }
 
+    const tableScale = (table.getBoundingClientRect().height / (table.offsetHeight || 1)) || 1;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    dragStateRef.current = { type: 'row', rowIdx, startY: clientY, startHeights };
+    dragStateRef.current = { type: 'row', rowIdx, startY: clientY, startHeights, tableScale };
 
     const onMove = (me) => {
       if (!dragStateRef.current) return;
       if (me.cancelable) me.preventDefault();
-      const cy = me.touches ? me.touches[0].clientY : me.clientY;
-      const dy = cy - dragStateRef.current.startY;
+      const cy = me.touches ? me.touches[0].clientY : me.clientX;
+      const dy = (cy - dragStateRef.current.startY) / (dragStateRef.current.tableScale || 1);
       const { startHeights: sh, rowIdx: ri } = dragStateRef.current;
       const newHeights = [...sh];
       newHeights[ri] = Math.max(MIN_ROW_PX, sh[ri] + dy);
@@ -1078,7 +1079,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         } else {
           if (currentList.length > 0) {
             elements.push(
-              <ul key={`list-${idx}`} className="custom-circle-list mt-1 text-justify">
+              <ul key={`list-${idx}`} className="custom-circle-list mt-[4px] text-justify">
                 {currentList.map((item, itemIdx) => (
                   <li key={itemIdx} className="text-justify" dangerouslySetInnerHTML={{ __html: formatBold(item) }} />
                 ))}
@@ -1094,7 +1095,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
 
       if (currentList.length > 0) {
         elements.push(
-          <ul key="list-final" className="custom-circle-list mt-1 text-justify">
+          <ul key="list-final" className="custom-circle-list mt-[4px] text-justify">
             {currentList.map((item, itemIdx) => (
               <li key={itemIdx} className="text-justify" dangerouslySetInnerHTML={{ __html: formatBold(item) }} />
             ))}
@@ -1102,7 +1103,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         );
       }
 
-      return <div className="space-y-1">{elements}</div>;
+      return <div className="space-y-[4px]">{elements}</div>;
     } else {
       return <div className="text-justify" dangerouslySetInnerHTML={{ __html: formatBold(description) }} />;
     }
@@ -1126,7 +1127,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         } else {
           if (currentList.length > 0) {
             elements.push(
-              <ul key={`list-${idx}`} className="custom-bullet-list technical-skills-list mt-1">
+              <ul key={`list-${idx}`} className="custom-bullet-list technical-skills-list mt-[4px]">
                 {currentList.map((item, itemIdx) => (
                   <li key={itemIdx} dangerouslySetInnerHTML={{ __html: formatBold(item) }} />
                 ))}
@@ -1142,7 +1143,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
 
       if (currentList.length > 0) {
         elements.push(
-          <ul key="list-final" className="custom-bullet-list technical-skills-list mt-1">
+          <ul key="list-final" className="custom-bullet-list technical-skills-list mt-[4px]">
             {currentList.map((item, itemIdx) => (
               <li key={itemIdx} dangerouslySetInnerHTML={{ __html: formatBold(item) }} />
             ))}
@@ -1150,7 +1151,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         );
       }
 
-      return <div className="space-y-1">{elements}</div>;
+      return <div className="space-y-[4px]">{elements}</div>;
     } else {
       return <div className="text-justify" dangerouslySetInnerHTML={{ __html: formatBold(description) }} />;
     }
@@ -1170,7 +1171,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
     if (lines.length === 0) return null;
 
     return (
-      <ul className="custom-bullet-list technical-skills-list space-y-1 text-[15px]">
+      <ul className="custom-bullet-list technical-skills-list space-y-[4px] text-[15px]">
         {lines.map((line, idx) => {
           const match = line.match(/^[-*•]\s+(.*)/);
           const cleanText = match ? match[1] : line;
@@ -1185,14 +1186,20 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
   return (
     <div
       ref={ref}
-      className="bg-white shadow-lg pt-14 px-10 pb-2 leading-relaxed w-[210mm] text-black"
-      style={{ fontFamily: "Lato, sans-serif" }}
+      className="resume-page-container bg-white shadow-lg pt-[56px] px-[40px] pb-[8px] leading-relaxed w-[794px] text-black"
+      style={{
+        fontFamily: "Lato, sans-serif",
+        width: "794px",
+        minWidth: "794px",
+        maxWidth: "794px",
+        boxSizing: "border-box"
+      }}
     >
-      <header className="w-full flex items-start justify-between pb-4 text-[15px]">
+      <header className="w-full flex items-start justify-between pb-[16px] text-[15px]">
         <div className="flex items-center flex-grow min-w-0">
-          {personalDetails.logo && <img src={personalDetails.logo} alt="Institute Logo" className="h-36 w-36 mr-6 flex-shrink-0" />}
+          {personalDetails.logo && <img src={personalDetails.logo} alt="Institute Logo" className="h-[144px] w-[144px] mr-[24px] flex-shrink-0" />}
           <div className="flex-grow min-w-0">
-            <h1 className="font-bold tracking-wide break-words text-[25px] leading-none mb-1">
+            <h1 className="font-bold tracking-wide break-words text-[25px] leading-none mb-[4px]">
               <span 
                 className="preview-clickable-header" 
                 data-section-title="Personal Details"
@@ -1210,13 +1217,13 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
             </div>
           </div>
         </div>
-        {personalDetails.photo && <img src={personalDetails.photo} alt="Profile" className="h-[140px] w-[130px] object-cover border border-black ml-4 flex-shrink-0" />}
+        {personalDetails.photo && <img src={personalDetails.photo} alt="Profile" className="h-[140px] w-[130px] object-cover border border-black ml-[16px] flex-shrink-0" />}
       </header>
-      <hr className="border-t-[2px] border-black mt-4 mb-2 -mx-10" />
-      <main className="text-[15px] pt-2" style={{ lineHeight: resumeData.lineSpacing || 1.625 }}>
+      <hr className="border-t-[2px] border-black mt-[16px] mb-[8px] -mx-[40px]" />
+      <main className="text-[15px] pt-[8px]" style={{ lineHeight: resumeData.lineSpacing || 1.625 }}>
         {education && education.length > 0 && (
           <ResumeSection title="Educational Qualification" sectionKey="education">
-            <div className="mt-3.5">
+            <div className="mt-[14px]">
               <ResizableEduTable
                 education={education}
                 unlocked={!!onTableChange}
@@ -1238,12 +1245,12 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         })()}
         {internships && internships.length > 0 && (
           <ResumeSection title="Internship Experience" splittable={true} sectionKey="internships">
-            <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
+            <ul className="custom-bullet-list technical-skills-list space-y-[16px] text-[15px]">
               {internships.map(item => (
                 <li key={item.id}>
                   <div className="flex justify-between items-baseline">
                     <h3 className="font-bold text-[15px]">{item.title}</h3>
-                    <p className="flex-shrink-0 ml-4 text-right">
+                    <p className="flex-shrink-0 ml-[16px] text-right">
                       {item.from && item.to ? (
                         <span style={{ fontStyle: dateItalics ? "italic" : "normal" }}>{item.from} – {item.to}</span>
                       ) : (item.from || item.to) ? (
@@ -1259,12 +1266,12 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         )}
         {projects && projects.length > 0 && (
           <ResumeSection title="Projects" splittable={true} sectionKey="projects">
-            <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
+            <ul className="custom-bullet-list technical-skills-list space-y-[16px] text-[15px]">
               {projects.map(item => (
                 <li key={item.id}>
                   <div className="flex justify-between items-baseline">
                     <h3 className="font-bold text-[15px]">{item.name}</h3>
-                    <p className="flex-shrink-0 ml-4 text-right">
+                    <p className="flex-shrink-0 ml-[16px] text-right">
                       {item.from && item.to ? (
                         <span style={{ fontStyle: dateItalics ? "italic" : "normal" }}>{item.from} – {item.to}</span>
                       ) : (item.from || item.to) ? (
@@ -1282,7 +1289,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
           <ResumeSection title="Technical Skills and Certifications" splittable={false} sectionKey="skills">
             {skillsDescription && skillsDescription.trim() !== "" && (
               <div 
-                className="text-[15px] mb-3 text-justify" 
+                className="text-[15px] mb-[12px] text-justify" 
                 dangerouslySetInnerHTML={{ __html: formatBold(skillsDescription) }} 
               />
             )}
@@ -1290,8 +1297,8 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
               <ul className="custom-bullet-list technical-skills-list">
                 {skills.map(item => (
                   <li key={item.id} className="flex items-start">
-                    <span className="w-56 flex-shrink-0 break-words">{item.category}</span>
-                    <span className="mx-2 flex-shrink-0">:</span>
+                    <span className="w-[224px] flex-shrink-0 break-words">{item.category}</span>
+                    <span className="mx-[8px] flex-shrink-0">:</span>
                     <span className="flex-1 break-words text-justify" dangerouslySetInnerHTML={{ __html: formatBold(item.skills) }} />
                   </li>
                 ))}
@@ -1301,12 +1308,12 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         )}
         {positions && positions.length > 0 && (
           <ResumeSection title="Positions of Responsibility" splittable={true} sectionKey="positions">
-            <ul className="custom-bullet-list technical-skills-list space-y-4 text-[15px]">
+            <ul className="custom-bullet-list technical-skills-list space-y-[16px] text-[15px]">
               {positions.map(item => (
                 <li key={item.id}>
                   <div className="flex justify-between items-baseline">
                     <h3 className="font-bold text-[15px]">{item.title}</h3>
-                    <p className="flex-shrink-0 ml-4 text-right">
+                    <p className="flex-shrink-0 ml-[16px] text-right">
                       {item.from && item.to ? (
                         <span style={{ fontStyle: dateItalics ? "italic" : "normal" }}>{item.from} – {item.to}</span>
                       ) : (item.from || item.to) ? (
@@ -1322,7 +1329,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         )}
         {activities && activities.some(item => item.description.trim() !== "") && (
           <ResumeSection title="Extracurricular Activities" splittable={true} sectionKey="activities">
-            <div className="space-y-3">
+            <div className="space-y-[12px]">
               {activities.map(item => item.description.trim() !== "" && (
                 <div key={item.id}>
                   <h3 className="font-bold text-[15px]">{item.title}</h3>
@@ -1338,7 +1345,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         style={{ fontFamily: "Cambria, serif", fontSize: "10pt", color: "#808080", lineHeight: "1.2", paddingBottom: "9px" }}
       >
         <div style={{ borderTop: "1px solid #2596be", width: "100px", margin: "0 15px" }} />
-        <div className="px-1">
+        <div className="px-[4px]">
           <p style={{ margin: 0 }}>Department of Training and Placement, NIT Trichy 620015</p>
           <p style={{ margin: 0 }}>Telephone : +91-431-2501081 &nbsp; e-mail: tp@nitt.edu, tnp.nitt@gmail.com</p>
         </div>
@@ -1356,13 +1363,10 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
   const [pagesHtml, setPagesHtml] = useState([]);
   const [headerHtml, setHeaderHtml] = useState("");
   const [footerHtml, setFooterHtml] = useState("");
-  const [footerHeight, setFooterHeight] = useState(0);
   const onOverflowSectionsChangeRef = useRef(onOverflowSectionsChange);
   useEffect(() => {
     onOverflowSectionsChangeRef.current = onOverflowSectionsChange;
   });
-
-  const isMobileOrSmallScreen = typeof navigator !== "undefined" && (/Mobi|Android|iPhone|iPad|iPod|Windows Phone/.test(navigator.userAgent) || (typeof window !== "undefined" && window.innerWidth < 800));
 
   useImperativeHandle(ref, () => ({
     getHtmlForPdf: () => pagesContainerRef.current
@@ -1485,16 +1489,17 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       if (currentRowHeights) {
         startHeights = [...currentRowHeights];
       } else {
-        startHeights = allRealTrs.map(tr => tr.getBoundingClientRect().height);
+        startHeights = allRealTrs.map(tr => tr.offsetHeight);
       }
 
       const clientY = startEvent.touches ? startEvent.touches[0].clientY : startEvent.clientY;
-      const dragRowState = { rowIdx, startY: clientY, startHeights };
+      const tableScale = (table.getBoundingClientRect().height / (table.offsetHeight || 1)) || 1;
+      const dragRowState = { rowIdx, startY: clientY, startHeights, tableScale };
 
       const onMove = (me) => {
         if (me.cancelable) me.preventDefault();
         const cy = me.touches ? me.touches[0].clientY : me.clientY;
-        const dy = cy - dragRowState.startY;
+        const dy = (cy - dragRowState.startY) / (dragRowState.tableScale || 1);
         const { startHeights: sh, rowIdx: ri } = dragRowState;
         const newHeights = [...sh];
         newHeights[ri] = Math.max(MIN_ROW_PX, sh[ri] + dy);
@@ -1543,13 +1548,15 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       scratchDiv.className = rawLayoutRef.current.className;
       scratchDiv.setAttribute("style", rawLayoutRef.current.getAttribute("style") || "");
       
-      // Measure off-screen
+      // Measure off-screen in exact A4 dimensions
       scratchDiv.style.position = "absolute";
       scratchDiv.style.left = "-9999px";
       scratchDiv.style.top = "0";
       scratchDiv.style.width = "794px";
+      scratchDiv.style.minWidth = "794px";
+      scratchDiv.style.maxWidth = "794px";
+      scratchDiv.style.boxSizing = "border-box";
       scratchDiv.style.transform = "none";
-      scratchDiv.style.zoom = "1";
       scratchDiv.style.pointerEvents = "none";
       scratchDiv.style.visibility = "hidden";
       scratchDiv.innerHTML = rawLayoutRef.current.innerHTML;
@@ -1701,25 +1708,20 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       const getOuterHeight = (el) => {
         if (!el) return 0;
         const style = window.getComputedStyle(el);
-        return el.getBoundingClientRect().height + parseInt(style.marginTop, 10) + parseInt(style.marginBottom, 10);
+        return el.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
       };
 
       const sections = Array.from(mainEl.children);
       const mainStyle = window.getComputedStyle(mainEl);
       const paddingTop = parseInt(mainStyle.paddingTop, 10) || 0;
-      const bottomGap = isMobileOrSmallScreen ? 12 : 5;
+      const bottomGap = 5;
 
       const headerAndHrHeight = getOuterHeight(headerEl) + getOuterHeight(hrEl);
-      const rawFooterVal = isMobileOrSmallScreen ? (footerEl.getBoundingClientRect().height || 0) : getOuterHeight(footerEl);
-
-      if (isMobileOrSmallScreen) {
-        setFooterHeight(rawFooterVal);
-      }
+      const rawFooterVal = getOuterHeight(footerEl);
 
       // Read parent padding values dynamically from rawLayoutRef
       const layoutStyle = window.getComputedStyle(rawLayoutRef.current);
       const containerPaddingTop = parseInt(layoutStyle.paddingTop, 10) || 56;
-      const containerPaddingBottom = parseInt(layoutStyle.paddingBottom, 10) || 8;
       // subsequent pages have pt-10 (40px)
       const subsequentPagePaddingTop = Math.max(0, containerPaddingTop - 16); 
 
@@ -1737,13 +1739,13 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
         const sectionHeight = getOuterHeight(section);
         const sectionKey = section.getAttribute("data-section-key") || "";
 
-        if (currentPageHeight + sectionHeight <= pageMaxHeight) {
+        if (currentPageHeight + sectionHeight <= pageMaxHeight + 1.5) {
           currentPageHtml += section.outerHTML;
           currentPageHeight += sectionHeight;
         } else {
           const isSplittable = section.getAttribute("data-splittable") === "true";
           if (isSplittable) {
-            const listEl = section.querySelector("ul, div.space-y-3");
+            const listEl = section.querySelector("ul, div[class*='space-y']");
             if (listEl) {
               const listItems = Array.from(listEl.children);
               let firstPartHtml = "";
@@ -1757,7 +1759,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
 
               for (const item of listItems) {
                 const itemHeight = getOuterHeight(item);
-                if (fitsInCurrentPage && accumulatedHeight + itemHeight <= pageMaxHeight) {
+                if (fitsInCurrentPage && accumulatedHeight + itemHeight <= pageMaxHeight + 1.5) {
                   firstPartHtml += item.outerHTML;
                   accumulatedHeight += itemHeight;
                 } else {
@@ -1769,7 +1771,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
 
               if (firstPartHtml !== "") {
                 const cloneFirst = section.cloneNode(true);
-                const cloneFirstList = cloneFirst.querySelector("ul, div.space-y-3");
+                const cloneFirstList = cloneFirst.querySelector("ul, div[class*='space-y']");
                 if (cloneFirstList) cloneFirstList.innerHTML = firstPartHtml;
                 currentPageHtml += cloneFirst.outerHTML;
               }
@@ -1783,7 +1785,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
                 pageMaxHeight = subsequentPageMaxHeight;
 
                 const cloneSecond = section.cloneNode(true);
-                const cloneSecondList = cloneSecond.querySelector("ul, div.space-y-3");
+                const cloneSecondList = cloneSecond.querySelector("ul, div[class*='space-y']");
                 if (cloneSecondList) cloneSecondList.innerHTML = secondPartHtml;
 
                 const shouldHideHeader = !!(resumeData.hideContinuedHeader && resumeData.hideContinuedHeader[sectionKey]);
@@ -1844,12 +1846,10 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       });
     }
 
-    window.addEventListener("resize", calculateLayout);
     return () => {
       active = false;
-      window.removeEventListener("resize", calculateLayout);
     };
-  }, [resumeData, dateItalics, isMobileOrSmallScreen]);
+  }, [resumeData, dateItalics]);
 
   const UploadPromptIcon = () => (
     <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-white opacity-75 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1866,7 +1866,10 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
         style={{
           position: 'absolute',
           top: 0,
-          left: -9999,
+          left: '-99999px',
+          width: '794px',
+          minWidth: '794px',
+          maxWidth: '794px',
           opacity: 0,
           pointerEvents: 'none'
         }}
@@ -1884,18 +1887,32 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
       {pagesHtml.length > 0 ? (
         pagesHtml.map((pageContent, idx) => (
           <div key={idx} className="relative">
-            <div className={`resume-page-container overflow-hidden bg-white shadow-lg px-10 pb-2 w-[210mm] h-[297mm] flex flex-col text-black leading-relaxed relative ${idx === 0 ? "pt-14" : "pt-10"}`}>
+            <div
+              className={`resume-page-container overflow-hidden bg-white shadow-lg flex flex-col text-black leading-relaxed relative`}
+              style={{
+                width: "794px",
+                minWidth: "794px",
+                maxWidth: "794px",
+                height: "1123px",
+                minHeight: "1123px",
+                maxHeight: "1123px",
+                paddingLeft: "40px",
+                paddingRight: "40px",
+                paddingTop: idx === 0 ? "56px" : "40px",
+                paddingBottom: "8px",
+                boxSizing: "border-box"
+              }}
+            >
               {idx === 0 && (
                 <Fragment>
                   <div className="w-full" dangerouslySetInnerHTML={{ __html: headerHtml }} />
-                  <hr className="border-t-[2px] border-black mt-4 mb-2 -mx-10" />
+                  <hr className="border-t-[2px] border-black mt-[16px] mb-[8px] -mx-[40px]" />
                 </Fragment>
               )}
               <main
-                className={`text-[15px] flex-grow ${idx === 0 ? "pt-2" : "pt-0"}`}
+                className={`text-[15px] flex-grow ${idx === 0 ? "pt-[8px]" : "pt-0"}`}
                 style={{
-                  lineHeight: resumeData.lineSpacing || 1.625,
-                  ...(isMobileOrSmallScreen ? { paddingBottom: `${footerHeight + 8}px` } : {})
+                  lineHeight: resumeData.lineSpacing || 1.625
                 }}
                 dangerouslySetInnerHTML={{ __html: pageContent }}
               />
@@ -1908,7 +1925,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
               <Fragment>
                 <button
                   onClick={onLogoUploadClick}
-                  className={`absolute top-[56px] left-[40px] h-36 w-36 bg-black flex items-center justify-center text-white cursor-pointer group transition-opacity duration-300 ${isPlaceholderImage(resumeData.personalDetails.logo) ? "bg-opacity-50 opacity-100" : "bg-opacity-40 opacity-50 group-hover:opacity-100"
+                  className={`absolute top-[56px] left-[40px] h-[144px] w-[144px] bg-black flex items-center justify-center text-white cursor-pointer group transition-opacity duration-300 ${isPlaceholderImage(resumeData.personalDetails.logo) ? "bg-opacity-50 opacity-100" : "bg-opacity-40 opacity-50 group-hover:opacity-100"
                     }`}
                   aria-label="Select new logo"
                 >
@@ -1927,7 +1944,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
           </div>
         ))
       ) : (
-        <div className="bg-white shadow-lg w-[210mm] h-[297mm] flex items-center justify-center">
+        <div className="bg-white shadow-lg w-[794px] h-[1123px] flex items-center justify-center">
           <p className="text-center p-8 text-gray-500">Generating preview...</p>
         </div>
       )}

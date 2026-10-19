@@ -103,7 +103,19 @@ body {
   animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Resume list styles (used in On-Campus template) */
+/* Resume page container fixed sizing on screen (non-responsive, exact document dimensions) */
+.resume-page-container {
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  position: relative !important;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+/* Resume list styles (used in On-Campus template) - Fixed pixel units, not fluid rem */
 .custom-bullet-list {
   list-style: none;
   padding-left: 0;
@@ -111,24 +123,24 @@ body {
 
 .custom-bullet-list li {
   position: relative;
-  padding-left: 2rem;
+  padding-left: 32px;
   text-align: justify;
 }
 
 .custom-bullet-list li::before {
   content: "•";
   position: absolute;
-  left: 0.75rem;
+  left: 12px;
   top: 0.05em;
   font-size: 1em;
 }
 
 .technical-skills-list li {
-  padding-left: 3rem;
+  padding-left: 48px;
 }
 
 .technical-skills-list li::before {
-  left: 1.75rem;
+  left: 28px;
 }
 
 .custom-square-list {
@@ -138,14 +150,14 @@ body {
 
 .custom-square-list li {
   position: relative;
-  padding-left: 3rem;
+  padding-left: 48px;
   text-align: justify;
 }
 
 .custom-square-list li::before {
   content: "";
   position: absolute;
-  left: 1.75rem;
+  left: 28px;
   top: 0.55em;
   width: 5px;
   height: 5px;
@@ -159,14 +171,14 @@ body {
 
 .custom-circle-list li {
   position: relative;
-  padding-left: 3rem;
+  padding-left: 48px;
   text-align: justify;
 }
 
 .custom-circle-list li::before {
   content: "";
   position: absolute;
-  left: 1.75rem;
+  left: 28px;
   top: 0.55em;
   width: 6px;
   height: 6px;

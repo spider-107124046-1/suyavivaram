@@ -1,4 +1,4 @@
-export const PAGE_HEIGHT_PX = 1122;
+export const PAGE_HEIGHT_PX = 1123;
 
 export const PAPER_LAYOUTS = {
   a4: {
@@ -7,7 +7,7 @@ export const PAPER_LAYOUTS = {
     widthMm: 210,
     heightMm: 297,
     widthPx: 794,
-    heightPx: 1122,
+    heightPx: 1123,
     cssSize: "A4 portrait",
     androidLabel: "ISO A4",
     description: "International Standard (210 × 297 mm)"

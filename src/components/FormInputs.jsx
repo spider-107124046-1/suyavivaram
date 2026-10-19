@@ -247,12 +247,12 @@ export const ResumeSection = ({ title, children, splittable = false, sectionKey 
 
   return (
     <div
-      className="mb-6 break-inside-avoid resume-section-container"
+      className="mb-[24px] break-inside-avoid resume-section-container"
       data-splittable={splittable}
       data-section-key={sectionKey || ""}
     >
-      <div className="flex items-center mb-1 section-header-flex">
-        <h2 className="text-xl font-bold pr-4 flex-shrink-0" style={{ paddingBottom: "4px" }}>
+      <div className="flex items-center mb-[4px] section-header-flex">
+        <h2 className="text-[20px] font-bold pr-[16px] flex-shrink-0" style={{ paddingBottom: "4px" }}>
           <span className="preview-clickable-header" data-section-title={title} onClick={handleClick}>{title}</span>
         </h2>
         <div className="flex-grow border-t-[2px] section-header-line" style={{ borderColor: "#C00000" }} />
