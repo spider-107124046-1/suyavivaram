@@ -174,7 +174,7 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
             Line Spacing
           </label>
           <span className="text-xs font-bold px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg select-none">
-            {(resumeData.lineSpacing || 1.625).toFixed(2)}x
+            {(resumeData.lineSpacing || 1.6).toFixed(2)}x
           </span>
         </div>
         <div className="flex items-center gap-3">
@@ -184,7 +184,7 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
             min="1.4"
             max="1.8"
             step="0.01"
-            value={resumeData.lineSpacing || 1.625}
+            value={resumeData.lineSpacing || 1.6}
             onChange={(e) => {
               const val = parseFloat(parseFloat(e.target.value).toFixed(3));
               setResumeData(prev => ({
@@ -198,7 +198,7 @@ export const OnCampusEditor = ({ resumeData, setResumeData, photoFileInputRef, l
             onClick={() => {
               setResumeData(prev => ({
                 ...prev,
-                lineSpacing: 1.625
+                lineSpacing: 1.6
               }));
             }}
             className="text-xs font-bold text-blue-600 hover:text-blue-800 transition-colors shrink-0 focus:outline-none focus:underline"
@@ -1220,7 +1220,7 @@ export const OnCampusResumeLayout = forwardRef(({ resumeData, onTableChange, dat
         {personalDetails.photo && <img src={personalDetails.photo} alt="Profile" className="h-[140px] w-[130px] object-cover border border-black ml-[16px] flex-shrink-0" />}
       </header>
       <hr className="border-t-[2px] border-black mt-[16px] mb-[8px] -mx-[40px]" />
-      <main className="text-[15px] pt-[8px]" style={{ lineHeight: resumeData.lineSpacing || 1.625 }}>
+      <main className="text-[15px] pt-[8px]" style={{ lineHeight: resumeData.lineSpacing || 1.6 }}>
         {education && education.length > 0 && (
           <ResumeSection title="Educational Qualification" sectionKey="education">
             <div className="mt-[14px]">
@@ -1858,8 +1858,9 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
   );
 
   return (
-    <div ref={pagesContainerRef} className="flex flex-col items-center gap-8">
+    <>
       {/* Hidden off-screen raw layout — used for pagination measurement only.
+          Kept outside pagesContainerRef so getHtmlForPdf() only includes paginated pages.
           When unlocked, also wires onTableChange to update resumeData. */}
       <div
         aria-hidden={true}
@@ -1883,6 +1884,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
           } : undefined}
         />
       </div>
+      <div ref={pagesContainerRef} className="flex flex-col items-center gap-8">
       {/* Paginated pages — always rendered so page separation and upload prompts remain visible */}
       {pagesHtml.length > 0 ? (
         pagesHtml.map((pageContent, idx) => (
@@ -1912,7 +1914,7 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
               <main
                 className={`text-[15px] flex-grow ${idx === 0 ? "pt-[8px]" : "pt-0"}`}
                 style={{
-                  lineHeight: resumeData.lineSpacing || 1.625
+                  lineHeight: resumeData.lineSpacing || 1.6
                 }}
                 dangerouslySetInnerHTML={{ __html: pageContent }}
               />
@@ -1948,7 +1950,8 @@ export const OnCampusPreview = forwardRef(({ resumeData, onPhotoUploadClick, onL
           <p className="text-center p-8 text-gray-500">Generating preview...</p>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 });
 

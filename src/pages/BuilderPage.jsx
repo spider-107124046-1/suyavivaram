@@ -1708,9 +1708,12 @@ const BuilderPage = () => {
         <div className="fixed top-0 left-0 w-screen h-screen z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm border border-slate-100">
             <h3 className="text-xl font-bold text-slate-900 mb-4 text-center">Resume Page Limit</h3>
-            <p className="text-slate-600 text-sm mb-6 leading-relaxed text-center">
+            <p className="text-slate-600 text-sm mb-4 leading-relaxed text-center">
               Your resume exceeds 2 pages (currently rendering <strong>{pageCount} pages</strong>). It is highly recommended to keep your resume under 2 pages as per T&P instructions.
             </p>
+            <div className="mb-6 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+              <strong className="font-bold text-amber-800 uppercase tracking-wide">Tip:</strong> Try reducing the <strong>Line Spacing</strong> slider in the editor to fit your content within 2 pages.
+            </div>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowPageCountPrompt(false)}
